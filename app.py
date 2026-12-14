@@ -50,7 +50,7 @@ if st.session_state.auth_user is None:
         )
 
         if st.button("Login"):
-if st.button("Forgot Password"):
+        if st.button("Forgot Password"):
     try:
         email = st.session_state.get("login_email", "").strip()
 
