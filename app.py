@@ -553,20 +553,52 @@ elif menu == "Ingredient Database":
         )
 
       
+       
         if result.data:
-
-            ingredient_names = [
-                f"{item['name']} — {item['inci_name']}"
-                for item in filtered_data
-            ]
-
-            selected_name = st.selectbox(
-                "Select Ingredient",
-                ingredient_names
+            search_text = st.text_input(
+                "🔍 Search Ingredient",
+                placeholder="Search by Ingredient or INCI name"
             )
 
-            selected_index = ingredient_names.index(selected_name)
-item = filtered_data[selected_index]
+            functions = sorted(set(
+                item["function"] or "Other"
+                for item in result.data
+            ))
+
+            selected_function = st.selectbox(
+                "Filter by Function",
+                ["All"] + functions
+            )
+
+            filtered_data = [
+                item for item in result.data
+                if (
+                    search_text.lower() in item["name"].lower()
+                    or search_text.lower() in (item["inci_name"] or "").lower()
+                )
+                and (
+                    selected_function == "All"
+                    or (item["function"] or "Other") == selected_function
+                )
+            ]
+
+            if filtered_data:
+                ingredient_names = [
+                    f"{item['name']} — {item['inci_name']}"
+                    for item in filtered_data
+                ]
+
+                selected_name = st.selectbox(
+                    "Select Ingredient",
+                    ingredient_names
+                )
+
+                selected_index = ingredient_names.index(selected_name)
+                item = filtered_data[selected_index]
+
+            else:
+                st.info("No matching ingredients found.")
+
 
             st.divider()
             st.subheader("🧪 Ingredient Technical Details")
