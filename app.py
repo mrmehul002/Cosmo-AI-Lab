@@ -552,10 +552,39 @@ elif menu == "Ingredient Database":
             .execute()
         )
 
+      
         if result.data:
-            st.dataframe(result.data, use_container_width=True)
+            ingredient_names = [
+                f"{item['name']} — {item['inci_name']}"
+                for item in result.data
+            ]
+
+            selected_name = st.selectbox(
+                "Select Ingredient",
+                ingredient_names
+            )
+
+            selected_index = ingredient_names.index(selected_name)
+            item = result.data[selected_index]
+
+            st.divider()
+            st.subheader("🧪 Ingredient Technical Details")
+
+            st.write("**Ingredient Name:**", item["name"])
+            st.write("**INCI Name:**", item["inci_name"])
+            st.write("**Function:**", item["function"])
+            st.write("**Usage Range:**", item["usage_range"])
+            st.write("**pH Compatibility:**", item["ph_compatibility"])
+            st.write("**Solubility:**", item["solubility"])
+            st.write("**Grade:**", item["grade"])
+            st.write("**Supplier:**", item["supplier"])
+
+            st.subheader("Technical Notes")
+            st.write(item["technical_notes"] or "No notes available.")
+
         else:
             st.info("No approved ingredients available yet.")
+
 
     except Exception as e:
         st.error("Could not load approved ingredients.")
