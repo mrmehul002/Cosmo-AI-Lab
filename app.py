@@ -487,80 +487,80 @@ elif menu == "Admin Approval Panel":
             st.error("Could not load ingredients.")
             st.caption(str(e))
 
-# INGREDIENT DATABASE
-elif menu == "Ingredient Database":
-    st.header("🧪 Ingredient Database 2.0")
-    st.caption("Cosmetic Raw Material Knowledge Base")
 
-    if "ingredient_data" not in st.session_state:
-        st.session_state.ingredient_data = []
+elif menu == "Ingredient Database":
+    st.header("🧪 Ingredient Database")
+    st.caption("Submit Cosmetic Raw Materials for Admin Approval")
 
     with st.form("ingredient_form"):
         name = st.text_input("Ingredient Name")
         inci = st.text_input("INCI Name")
 
-        function = st.selectbox(
-            "Ingredient Function",
-            [
-                "Humectant",
-                "Emulsifier",
-                "Surfactant",
-                "Preservative",
-                "Thickener",
-                "Emollient",
-                "Active Ingredient",
-                "Conditioning Agent",
-                "Other"
-            ]
-        )
+        function = st.selectbox("Ingredient Function", [
+            "Humectant", "Emulsifier", "Surfactant",
+            "Preservative", "Thickener", "Emollient",
+            "Active Ingredient", "Conditioning Agent", "Other"
+        ])
 
         usage = st.text_input("Recommended Usage Range (%)")
         ph = st.text_input("pH Compatibility")
 
-        solubility = st.selectbox(
-            "Solubility",
-            [
-                "Water Soluble",
-                "Oil Soluble",
-                "Both",
-                "Dispersible",
-                "Unknown"
-            ]
-        )
+        solubility = st.selectbox("Solubility", [
+            "Water Soluble", "Oil Soluble",
+            "Both", "Dispersible", "Unknown"
+        ])
 
         grade = st.text_input("Grade / Concentration")
         supplier = st.text_input("Supplier Name")
         notes = st.text_area("Technical Notes")
 
-        submitted = st.form_submit_button("Save Ingredient")
+        submitted = st.form_submit_button("Submit for Approval")
 
         if submitted:
             if name.strip() and inci.strip():
-                st.session_state.ingredient_data.append({
-                    "Ingredient": name.strip(),
-                    "INCI": inci.strip(),
-                    "Function": function,
-                    "Usage Range": usage,
-                    "pH Compatibility": ph,
-                    "Solubility": solubility,
-                    "Grade": grade,
-                    "Supplier": supplier,
-                    "Notes": notes
-                })
-                st.success("Ingredient saved successfully!")
+                try:
+                    supabase.table("ingredients").insert({
+                        "name": name.strip(),
+                        "inci_name": inci.strip(),
+                        "function": function,
+                        "usage_range": usage,
+                        "ph_compatibility": ph,
+                        "solubility": solubility,
+                        "grade": grade,
+                        "supplier": supplier,
+                        "technical_notes": notes,
+                        "status": "pending",
+                        "submitted_by": st.session_state.auth_user["id"]
+                    }).execute()
+
+                    st.success("Ingredient submitted for Admin Approval!")
+
+                except Exception as e:
+                    st.error("Ingredient submission failed.")
+                    st.caption(str(e))
             else:
-                st.warning("Enter Ingredient Name and INCI Name.")
+                st.warning("Ingredient Name and INCI Name are required.")
 
     st.divider()
-    st.subheader("Saved Ingredients")
+    st.subheader("Approved Ingredients")
 
-    if st.session_state.ingredient_data:
-        st.dataframe(
-            st.session_state.ingredient_data,
-            use_container_width=True
+    try:
+        result = (
+            supabase.table("ingredients")
+            .select("*")
+            .eq("status", "approved")
+            .execute()
         )
-    else:
-        st.info("No ingredients added yet.")
+
+        if result.data:
+            st.dataframe(result.data, use_container_width=True)
+        else:
+            st.info("No approved ingredients available yet.")
+
+    except Exception as e:
+        st.error("Could not load approved ingredients.")
+        st.caption(str(e))
+
 
 # BATCH CALCULATOR
 elif menu == "Batch Calculator":
