@@ -65,7 +65,7 @@ if menu == "Dashboard":
 elif menu == "AI Assistant":
     st.header("🤖 Cosmetic AI Assistant")
 
-    MODEL = "Qwen/Qwen2.5-7B-Instruct"
+    MODEL = MODEL = "Qwen/Qwen3-30B-A3B"
 
     if "chat_history" not in st.session_state:
         st.session_state.chat_history = []
