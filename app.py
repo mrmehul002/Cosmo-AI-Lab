@@ -29,6 +29,91 @@ st.set_page_config(
     layout="wide"
 )
 
+# USER LOGIN AND SIGNUP
+
+if "auth_user" not in st.session_state:
+    st.session_state.auth_user = None
+
+if st.session_state.auth_user is None:
+
+    st.title("🔐 COSMO AI LAB")
+    st.subheader("Login or Create Account")
+
+    login_tab, signup_tab = st.tabs(["Login", "Sign Up"])
+
+    with login_tab:
+        email = st.text_input("Email Address", key="login_email")
+        password = st.text_input(
+            "Password",
+            type="password",
+            key="login_password"
+        )
+
+        if st.button("Login"):
+            try:
+                result = supabase.auth.sign_in_with_password({
+                    "email": email,
+                    "password": password
+                })
+
+                st.session_state.auth_user = {
+                    "id": result.user.id,
+                    "email": result.user.email
+                }
+
+                st.success("Login successful!")
+                st.rerun()
+
+            except Exception as e:
+                st.error("Login failed. Check email and password.")
+                st.caption(str(e))
+
+    with signup_tab:
+        new_email = st.text_input("Your Email", key="signup_email")
+        new_password = st.text_input(
+            "Create Password",
+            type="password",
+            key="signup_password"
+        )
+
+        if st.button("Create Account"):
+            try:
+                result = supabase.auth.sign_up({
+                    "email": new_email,
+                    "password": new_password
+                })
+
+                st.success(
+                    "Account created! Please verify your email "
+                    "before logging in."
+                )
+
+            except Exception as e:
+                st.error("Signup failed.")
+                st.caption(str(e))
+
+    st.stop()
+
+
+# CHECK ADMIN STATUS
+try:
+    admin_result = supabase.rpc("is_cosmo_admin").execute()
+    is_admin = bool(admin_result.data)
+except Exception:
+    is_admin = False
+
+st.sidebar.write(
+    "Logged in: " + st.session_state.auth_user["email"]
+)
+
+if is_admin:
+    st.sidebar.success("Admin Account")
+
+if st.sidebar.button("Logout"):
+    supabase.auth.sign_out()
+    st.session_state.auth_user = None
+    st.rerun()
+
 st.title("🧪 COSMO AI LAB")
 st.caption("Cosmetic Research & Development Platform")
 
