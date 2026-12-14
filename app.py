@@ -49,20 +49,8 @@ if st.session_state.auth_user is None:
             key="login_password"
         )
 
+  
         if st.button("Login"):
-        if st.button("Forgot Password"):
-    try:
-        email = st.session_state.get("login_email", "").strip()
-
-        if email:
-            supabase.auth.reset_password_for_email(email)
-            st.success("Password reset link sent! Check your email.")
-        else:
-            st.warning("Please enter your email first.")
-
-    except Exception as e:
-        st.error("Password reset failed.")
-        st.caption(str(e))
             try:
                 result = supabase.auth.sign_in_with_password({
                     "email": email,
@@ -76,6 +64,25 @@ if st.session_state.auth_user is None:
 
                 st.success("Login successful!")
                 st.rerun()
+
+            except Exception as e:
+                st.error("Login failed. Check email and password.")
+                st.caption(str(e))
+
+        if st.button("Forgot Password"):
+            try:
+                reset_email = st.session_state.get("login_email", "").strip()
+
+                if reset_email:
+                    supabase.auth.reset_password_for_email(reset_email)
+                    st.success("Reset link sent. Check your email.")
+                else:
+                    st.warning("Please enter your email first.")
+
+            except Exception as e:
+                st.error("Password reset failed.")
+                st.caption(str(e))
+
 
             except Exception as e:
                 st.error("Login failed. Check email and password.")
