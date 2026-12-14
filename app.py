@@ -1,10 +1,14 @@
 
-
 import streamlit as st
 from google import genai
 from google.genai import types
-
 from supabase import create_client
+
+st.set_page_config(
+    page_title="COSMO AI LAB",
+    page_icon="🧪",
+    layout="wide"
+)
 
 # SUPABASE CONNECTION
 @st.cache_resource
@@ -14,6 +18,7 @@ def init_supabase():
     return create_client(url, key)
 
 supabase = init_supabase()
+
 
 st.set_page_config(
     page_title="COSMO AI LAB",
