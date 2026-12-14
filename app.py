@@ -557,7 +557,7 @@ elif menu == "Ingredient Database":
 
             ingredient_names = [
                 f"{item['name']} — {item['inci_name']}"
-                for item in result.data
+                for item in filtered_data
             ]
 
             selected_name = st.selectbox(
@@ -566,7 +566,7 @@ elif menu == "Ingredient Database":
             )
 
             selected_index = ingredient_names.index(selected_name)
-            item = result.data[selected_index]
+item = filtered_data[selected_index]
 
             st.divider()
             st.subheader("🧪 Ingredient Technical Details")
