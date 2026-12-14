@@ -247,6 +247,66 @@ Important:
                 st.error("Formula generation failed.")
                 st.code(str(e))
 
+# FORMULA VALIDATION
+elif menu == "Formula Validation":
+    st.header("🧪 Formula Validation")
+    st.caption("Percentage Checker & Batch Calculator")
+
+    batch_size = st.number_input(
+        "Batch Size (kg)",
+        min_value=0.1,
+        value=1.0
+    )
+
+    formula = st.text_area(
+        "Enter Ingredients and Percentages",
+        placeholder="Water, 70\nGlycerin, 5\nGlycerin, 5\nPreservative, 1\nOther ingredients, 19"
+    )
+
+    if st.button("Validate Formula"):
+        try:
+            rows = []
+            total = 0.0
+
+            for line in formula.strip().split("\n"):
+                if not line.strip():
+                    continue
+
+                name, percentage = line.rsplit(",", 1)
+                percentage = float(percentage.strip())
+
+                if percentage < 0 or percentage > 100:
+                    raise ValueError("Percentage must be between 0 and 100.")
+
+                quantity = batch_size * percentage / 100
+                total += percentage
+
+                rows.append({
+                    "Ingredient": name.strip(),
+                    "Percentage (%)": percentage,
+                    "Quantity (kg)": round(quantity, 4),
+                    "Quantity (g)": round(quantity * 1000, 2)
+                })
+
+            if not rows:
+                st.warning("Please enter ingredients.")
+            else:
+                st.subheader("Formula Report")
+                st.dataframe(rows, use_container_width=True)
+                st.metric("Total Formula", f"{total:.2f}%")
+
+                if abs(total - 100) < 0.01:
+                    st.success("Formula total is 100%.")
+                else:
+                    st.error(
+                        f"Formula total is {total:.2f}%. "
+                        f"Difference: {100-total:.2f}%"
+                    )
+
+        except Exception as e:
+            st.error("Invalid format. Use: Ingredient Name, Percentage")
+            st.code(str(e))
+
 # INGREDIENT DATABASE
 elif menu == "Ingredient Database":
     st.header("🧴 Ingredient Database")
