@@ -18,6 +18,112 @@ menu = st.sidebar.radio(
     [
         "Dashboard",
         "AI Assistant",
+        "Advanced Formula Generator",
+
+# ADVANCED FORMULA GENERATOR
+
+elif menu == "Advanced Formula Generator":
+    st.header("🧪 Advanced Formula Generator")
+    st.caption("AI-powered Cosmetic Formulation Development")
+
+    product = st.text_input(
+        "Product Name",
+        placeholder="Example: Premium Hair Conditioner"
+    )
+
+    batch = st.number_input(
+        "Batch Size (kg)",
+        min_value=0.1,
+        value=1.0
+    )
+
+    texture = st.selectbox(
+        "Desired Texture",
+        [
+            "Cream",
+            "Gel",
+            "Lotion",
+            "Serum",
+            "Clear Liquid",
+            "Opaque Gel"
+        ]
+    )
+
+    materials = st.text_area(
+        "Available Raw Materials",
+        placeholder="BTMS-50\nCTAC 30%\nCetearyl Alcohol\nGlycerin"
+    )
+
+    target_ph = st.text_input(
+        "Target pH",
+        placeholder="Example: 4.5 - 5.0"
+    )
+
+    requirements = st.text_area(
+        "Special Requirements",
+        placeholder="Premium feel, easy detangling, silicone-free..."
+    )
+
+    if st.button("Generate Advanced Formula"):
+        if not product.strip() or not materials.strip():
+            st.warning("Enter product name and raw materials.")
+
+        else:
+            try:
+                api_key = st.secrets["GEMINI_API_KEY"]
+                client = genai.Client(api_key=api_key)
+
+                prompt = f"""
+You are COSMO AI LAB, a cosmetic formulation R&D assistant.
+
+Develop a technically reasoned preliminary formulation.
+
+Product: {product}
+Batch Size: {batch} kg
+Desired Texture: {texture}
+Available Materials: {materials}
+Target pH: {target_ph}
+Requirements: {requirements}
+
+Provide:
+
+1. Formula table with ingredient names and percentages.
+2. Quantity of each ingredient in kg and grams.
+3. Formula total, which must equal 100%.
+4. Manufacturing procedure with phases.
+5. Addition sequence and mixing guidance.
+6. Target pH and adjustment considerations.
+7. Critical compatibility and stability risks.
+8. Required laboratory tests.
+
+Important:
+- Do not invent ingredient specifications.
+- Ask for missing raw material grades or concentrations.
+- Distinguish active matter from supplied solution concentration.
+- Do not assume unknown ingredients are compatible.
+- Do not claim the formula is validated or commercially approved.
+- Clearly mark assumptions and items requiring laboratory trials.
+"""
+
+                with st.spinner("Developing formulation..."):
+                    response = client.models.generate_content(
+                        model="gemini-3.8-flash",
+                        contents=prompt
+                    )
+
+                st.subheader("Generated Formulation")
+                st.markdown(response.text)
+
+                st.download_button(
+                    "Download Formulation",
+                    response.text,
+                    file_name="cosmo_formula.txt"
+                )
+
+            except Exception as e:
+                st.error("Formula generation failed.")
+                st.code(str(e))
+
         "Ingredient Database",
         "Batch Calculator",
         "Formula Builder",
