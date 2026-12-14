@@ -554,6 +554,7 @@ elif menu == "Ingredient Database":
 
       
         if result.data:
+
             ingredient_names = [
                 f"{item['name']} — {item['inci_name']}"
                 for item in result.data
