@@ -19,6 +19,7 @@ menu = st.sidebar.radio(
         "Dashboard",
         "AI Assistant",
         "Advanced Formula Generator",
+        "Formula Validation",
         "Ingredient Database",
         "Batch Calculator",
         "Formula Builder",
