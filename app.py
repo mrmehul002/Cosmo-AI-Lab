@@ -309,34 +309,78 @@ elif menu == "Formula Validation":
 
 # INGREDIENT DATABASE
 elif menu == "Ingredient Database":
-    st.header("🧴 Ingredient Database")
+    st.header("🧪 Ingredient Database 2.0")
+    st.caption("Cosmetic Raw Material Knowledge Base")
 
-    search = st.text_input("Search ingredient")
+    if "ingredient_data" not in st.session_state:
+        st.session_state.ingredient_data = []
 
-    for item in st.session_state.ingredients:
-        if search.lower() in item["Name"].lower():
-            st.write(
-                "**" + item["Name"] + "** - " + item["Function"]
-            )
+    with st.form("ingredient_form"):
+        name = st.text_input("Ingredient Name")
+        inci = st.text_input("INCI Name")
+
+        function = st.selectbox(
+            "Ingredient Function",
+            [
+                "Humectant",
+                "Emulsifier",
+                "Surfactant",
+                "Preservative",
+                "Thickener",
+                "Emollient",
+                "Active Ingredient",
+                "Conditioning Agent",
+                "Other"
+            ]
+        )
+
+        usage = st.text_input("Recommended Usage Range (%)")
+        ph = st.text_input("pH Compatibility")
+
+        solubility = st.selectbox(
+            "Solubility",
+            [
+                "Water Soluble",
+                "Oil Soluble",
+                "Both",
+                "Dispersible",
+                "Unknown"
+            ]
+        )
+
+        grade = st.text_input("Grade / Concentration")
+        supplier = st.text_input("Supplier Name")
+        notes = st.text_area("Technical Notes")
+
+        submitted = st.form_submit_button("Save Ingredient")
+
+        if submitted:
+            if name.strip() and inci.strip():
+                st.session_state.ingredient_data.append({
+                    "Ingredient": name.strip(),
+                    "INCI": inci.strip(),
+                    "Function": function,
+                    "Usage Range": usage,
+                    "pH Compatibility": ph,
+                    "Solubility": solubility,
+                    "Grade": grade,
+                    "Supplier": supplier,
+                    "Notes": notes
+                })
+                st.success("Ingredient saved successfully!")
+            else:
+                st.warning("Enter Ingredient Name and INCI Name.")
 
     st.divider()
-    st.subheader("Add New Ingredient")
+    st.subheader("Saved Ingredients")
 
-    name = st.text_input("Ingredient Name")
-    function = st.text_input("Ingredient Function")
-
-    if st.button("Add Ingredient"):
-        if name.strip():
-            st.session_state.ingredients.append(
-                {
-                    "Name": name.strip(),
-                    "Function": function.strip()
-                }
-            )
-            st.success("Ingredient added")
-            st.rerun()
-        else:
-            st.warning("Enter ingredient name")
+    if st.session_state.ingredient_data:
+        st.dataframe(
+            st.session_state.ingredient_data,
+            use_container_width=True
+        )
+    else:
+        st.info("No ingredients added yet.")
 
 # BATCH CALCULATOR
 elif menu == "Batch Calculator":
