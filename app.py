@@ -431,6 +431,61 @@ elif menu == "Formula Validation":
             st.error("Invalid format. Use: Ingredient Name, Percentage")
             st.code(str(e))
 
+elif menu == "Admin Approval Panel":
+    st.header("🛡️ Ingredient Approval Panel")
+
+    if not is_admin:
+        st.error("Only Admin can access this panel.")
+    else:
+        st.subheader("Pending Ingredients")
+
+        try:
+            result = (
+                supabase.table("ingredients")
+                .select("*")
+                .eq("status", "pending")
+                .execute()
+            )
+
+            ingredients = result.data
+
+            if not ingredients:
+                st.info("No pending ingredients.")
+
+            for item in ingredients:
+                with st.container(border=True):
+                    st.write("**Ingredient:**", item["name"])
+                    st.write("**INCI:**", item["inci_name"])
+                    st.write("**Function:**", item["function"])
+                    st.write("**Usage:**", item["usage_range"])
+                    st.write("**Supplier:**", item["supplier"])
+                    st.write("**Notes:**", item["technical_notes"])
+
+                    col1, col2 = st.columns(2)
+
+                    with col1:
+                        if st.button("✅ Approve", key=f"approve_{item['id']}"):
+                            supabase.table("ingredients").update({
+                                "status": "approved",
+                                "approved_by": st.session_state.auth_user["id"]
+                            }).eq("id", item["id"]).execute()
+
+                            st.success("Ingredient approved!")
+                            st.rerun()
+
+                    with col2:
+                        if st.button("❌ Reject", key=f"reject_{item['id']}"):
+                            supabase.table("ingredients").update({
+                                "status": "rejected"
+                            }).eq("id", item["id"]).execute()
+
+                            st.success("Ingredient rejected!")
+                            st.rerun()
+
+        except Exception as e:
+            st.error("Could not load ingredients.")
+            st.caption(str(e))
+
 # INGREDIENT DATABASE
 elif menu == "Ingredient Database":
     st.header("🧪 Ingredient Database 2.0")
