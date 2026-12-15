@@ -402,65 +402,198 @@ IMPORTANT:
                 st.code(str(e))
 
 
-# FORMULA VALIDATION
+
+# FORMULA VALIDATION ENGINE 2.0
 elif menu == "Formula Validation":
-    st.header("🧪 Formula Validation")
-    st.caption("Percentage Checker & Batch Calculator")
+    import pandas as pd
+
+    st.header("🧪 Formula Validation Engine 2.0")
+    st.caption("Automatic Percentage, Duplicate & Batch Calculation Checker")
 
     batch_size = st.number_input(
         "Batch Size (kg)",
         min_value=0.1,
-        value=1.0
+        value=1.0,
+        step=0.5
+    )
+
+    target_ph = st.text_input(
+        "Target pH (Optional)",
+        placeholder="Example: 5.5 - 6.0"
+    )
+
+    measured_ph = st.text_input(
+        "Measured Formula pH (Optional)",
+        placeholder="Example: 5.8"
     )
 
     formula = st.text_area(
         "Enter Ingredients and Percentages",
-        placeholder="Water, 70\nGlycerin, 5\nGlycerin, 5\nPreservative, 1\nOther ingredients, 19"
+        height=220,
+        placeholder="Water, QS\nGlycerin, 5\nEDTA, 0.1\nPreservative, 1\nCCTG, 5"
     )
 
-    if st.button("Validate Formula"):
+    st.caption(
+        "Format: Ingredient, Percentage. "
+        "For water Q.S., enter Water, QS on a separate line."
+    )
+
+    if st.button("🔍 Validate Formula", type="primary"):
         try:
             rows = []
             total = 0.0
+            names = []
+            qs_found = False
 
-            for line in formula.strip().split("\n"):
+            for line_number, line in enumerate(
+                formula.strip().split("\n"), start=1
+            ):
                 if not line.strip():
                     continue
 
-                name, percentage = line.rsplit(",", 1)
-                percentage = float(percentage.strip())
+                if "," not in line:
+                    raise ValueError(
+                        f"Line {line_number}: Use Ingredient, Percentage"
+                    )
+
+                name, percentage_text = line.rsplit(",", 1)
+                name = name.strip()
+                percentage_text = percentage_text.strip()
+
+                if not name:
+                    raise ValueError(
+                        f"Line {line_number}: Ingredient name is missing."
+                    )
+
+                if percentage_text.upper() in ["QS", "Q.S.", "Q.S"]:
+                    if qs_found:
+                        raise ValueError(
+                            "Only one Q.S. ingredient is allowed."
+                        )
+                    qs_found = True
+                    rows.append({
+                        "Ingredient": name,
+                        "Percentage (%)": None
+                    })
+                    names.append(name.lower())
+                    continue
+
+                percentage = float(percentage_text)
 
                 if percentage < 0 or percentage > 100:
-                    raise ValueError("Percentage must be between 0 and 100.")
+                    raise ValueError(
+                        f"{name}: Percentage must be between 0 and 100."
+                    )
 
-                quantity = batch_size * percentage / 100
                 total += percentage
+                names.append(name.lower())
 
                 rows.append({
-                    "Ingredient": name.strip(),
-                    "Percentage (%)": percentage,
-                    "Quantity (kg)": round(quantity, 4),
-                    "Quantity (g)": round(quantity * 1000, 2)
+                    "Ingredient": name,
+                    "Percentage (%)": percentage
                 })
 
             if not rows:
                 st.warning("Please enter ingredients.")
-            else:
-                st.subheader("Formula Report")
-                st.dataframe(rows, use_container_width=True)
-                st.metric("Total Formula", f"{total:.2f}%")
+                st.stop()
 
-                if abs(total - 100) < 0.01:
-                    st.success("Formula total is 100%.")
-                else:
+            # Duplicate ingredient check
+            duplicates = sorted({
+                name for name in names if names.count(name) > 1
+            })
+
+            # Q.S. calculation
+            qs_percentage = 100 - total
+
+            if qs_found:
+                if qs_percentage < -0.01:
                     st.error(
-                        f"Formula total is {total:.2f}%. "
-                        f"Difference: {100-total:.2f}%"
+                        "Q.S. calculation failed: "
+                        "Fixed ingredients exceed 100%."
                     )
+                    st.stop()
+
+                for row in rows:
+                    if row["Percentage (%)"] is None:
+                        row["Percentage (%)"] = round(
+                            max(0, qs_percentage), 4
+                        )
+                        row["Q.S. Calculated"] = True
+
+                total = 100.0
+
+            # Quantity calculation
+            for row in rows:
+                percentage = row["Percentage (%)"]
+                quantity = batch_size * percentage / 100
+
+                row["Quantity (kg)"] = round(quantity, 4)
+                row["Quantity (g)"] = round(quantity * 1000, 2)
+
+            st.subheader("📊 Formula Report")
+            st.dataframe(
+                pd.DataFrame(rows),
+                use_container_width=True
+            )
+
+            st.metric("Total Formula", f"{total:.2f}%")
+            st.metric("Batch Size", f"{batch_size:.2f} kg")
+
+            if qs_found:
+                st.success(
+                    f"Q.S. ingredient calculated: {qs_percentage:.4f}%"
+                )
+
+            if abs(total - 100) < 0.01:
+                st.success("Formula total is 100%.")
+            else:
+                st.error(
+                    f"Formula total is {total:.2f}%. "
+                    f"Difference: {100-total:.2f}%"
+                )
+
+            # Duplicate warnings
+            if duplicates:
+                st.error(
+                    "Duplicate ingredients detected: "
+                    + ", ".join(duplicates)
+                )
+            else:
+                st.success("No duplicate ingredient names detected.")
+
+            # pH warning system
+            if measured_ph.strip():
+                try:
+                    ph_value = float(measured_ph)
+
+                    if not 0 <= ph_value <= 14:
+                        st.warning("Measured pH must be between 0 and 14.")
+                    elif target_ph.strip():
+                        st.info(
+                            "Compare measured pH with your target pH range "
+                            "and adjust only after checking compatibility."
+                        )
+                        st.write(f"Measured pH: {ph_value}")
+                        st.write(f"Target pH: {target_ph}")
+                    else:
+                        st.info(
+                            f"Measured pH: {ph_value}. "
+                            "Enter target pH for comparison."
+                        )
+
+                except ValueError:
+                    st.warning("Enter a valid measured pH number.")
+
+            st.warning(
+                "Important: This tool checks arithmetic and basic input "
+                "issues only. It does not validate ingredient compatibility, "
+                "preservative efficacy, stability, safety or regulatory compliance."
+            )
 
         except Exception as e:
-            st.error("Invalid format. Use: Ingredient Name, Percentage")
+            st.error("Formula validation failed.")
             st.code(str(e))
+
 
 elif menu == "Admin Approval Panel":
     st.header("🛡️ Ingredient Approval Panel")
