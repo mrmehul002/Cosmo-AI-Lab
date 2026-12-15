@@ -529,8 +529,12 @@ IMPORTANT:
                                 raise
 
                     
-                    if response is not None and response.text:
+                                        if response is not None and response.text:
                         st.session_state["generated_formula"] = response.text
+                        st.session_state["generated_product"] = product
+                        st.session_state["generated_batch"] = batch
+                        st.session_state["generated_target_ph"] = target_ph
+                        st.session_state["generated_materials"] = materials
                         st.subheader("🧪 Generated Formulation")
                         st.markdown(response.text)
 
@@ -538,26 +542,7 @@ IMPORTANT:
                             "📥 Download Formulation",
                             response.text,
                             file_name="cosmo_advanced_formula.txt"
-                        )
-
-                        if st.button("💾 Save to Formula Library"):
-                            try:
-                                user_id = st.session_state.auth_user["id"]
-
-                                supabase.table("formula_library").insert({
-                                    "user_id": user_id,
-                                    "product_name": product,
-                                    "batch_size": batch,
-                                    "target_ph": target_ph,
-                                    "formula_text": materials,
-                                    "generated_formula": response.text
-                                }).execute()
-
-                                st.success("Formula saved to Formula Library!")
-
-                            except Exception as e:
-                                st.error("Formula could not be saved.")
-                                st.code(str(e))
+                        )                                
 
                     else:
                         st.warning("AI returned an empty response.")
@@ -566,6 +551,27 @@ IMPORTANT:
                 st.error("Formula generation failed.")
                 st.code(str(e))
 
+    if st.session_state.get("generated_formula"):
+        st.divider()
+
+        if st.button("💾 Save Generated Formula to Library"):
+            try:
+                user_id = st.session_state.auth_user["id"]
+
+                supabase.table("formula_library").insert({
+                    "user_id": user_id,
+                    "product_name": st.session_state["generated_product"],
+                    "batch_size": st.session_state["generated_batch"],
+                    "target_ph": st.session_state["generated_target_ph"],
+                    "formula_text": st.session_state["generated_materials"],
+                    "generated_formula": st.session_state["generated_formula"]
+                }).execute()
+
+                st.success("Formula saved successfully!")
+
+            except Exception as e:
+                st.error("Formula could not be saved.")
+                st.code(str(e))
 
 # FORMULA VALIDATION ENGINE 2.0
 elif menu == "Formula Validation":
