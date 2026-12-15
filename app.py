@@ -269,11 +269,12 @@ Conversation:
         st.session_state.chat_history = []
         st.rerun()
 
+
 # ADVANCED FORMULA GENERATOR
 
 elif menu == "Advanced Formula Generator":
-    st.header("🧪 Advanced Formula Generator")
-    st.caption("AI-powered Cosmetic Formulation Development")
+    st.header("🧪 Advanced Formula Generator 2.0")
+    st.caption("AI-powered Cosmetic R&D and Formulation Development")
 
     product = st.text_input(
         "Product Name",
@@ -289,12 +290,8 @@ elif menu == "Advanced Formula Generator":
     texture = st.selectbox(
         "Desired Texture",
         [
-            "Cream",
-            "Gel",
-            "Lotion",
-            "Serum",
-            "Clear Liquid",
-            "Opaque Gel"
+            "Cream", "Gel", "Lotion",
+            "Serum", "Clear Liquid", "Opaque Gel"
         ]
     )
 
@@ -313,65 +310,97 @@ elif menu == "Advanced Formula Generator":
         placeholder="Premium feel, easy detangling, silicone-free..."
     )
 
-    if st.button("Generate Advanced Formula"):
+    if st.button("🚀 Generate Advanced Formula"):
+
         if not product.strip() or not materials.strip():
             st.warning("Enter product name and raw materials.")
 
         else:
             try:
-                api_key = st.secrets["GEMINI_API_KEY"]
-                client = genai.Client(api_key=api_key)
+                client = genai.Client(
+                    api_key=st.secrets["GEMINI_API_KEY"]
+                )
 
                 prompt = f"""
 You are COSMO AI LAB, a cosmetic formulation R&D assistant.
 
-Develop a technically reasoned preliminary formulation.
+Develop a preliminary cosmetic formulation.
 
-Product: {product}
-Batch Size: {batch} kg
-Desired Texture: {texture}
-Available Materials: {materials}
-Target pH: {target_ph}
-Requirements: {requirements}
+PRODUCT: {product}
+BATCH SIZE: {batch} kg
+TEXTURE: {texture}
+AVAILABLE MATERIALS: {materials}
+TARGET PH: {target_ph}
+REQUIREMENTS: {requirements}
 
-Provide:
+Provide the following sections:
 
-1. Formula table with ingredient names and percentages.
-2. Quantity of each ingredient in kg and grams.
-3. Formula total, which must equal 100%.
-4. Manufacturing procedure with phases.
-5. Addition sequence and mixing guidance.
-6. Target pH and adjustment considerations.
-7. Critical compatibility and stability risks.
-8. Required laboratory tests.
+1. FORMULATION OVERVIEW
+Explain the formulation concept.
 
-Important:
-- Do not invent ingredient specifications.
-- Ask for missing raw material grades or concentrations.
+2. PHASE-WISE FORMULA TABLE
+Create Phase A, Phase B, Phase C as appropriate.
+Include ingredient name, INCI, function, percentage and quantity in kg and grams.
+
+3. FORMULA CALCULATION
+All ingredient percentages must total exactly 100%.
+Calculate each quantity using the requested batch size.
+Include water q.s. to 100% where appropriate.
+Show the final total.
+
+4. MANUFACTURING SOP
+Explain phase preparation, addition sequence,
+mixing, heating and cooling where applicable.
+Do not invent equipment specifications.
+
+5. PH ADJUSTMENT
+Explain target pH and suitable adjustment considerations.
+Do not invent adjustment quantities.
+
+6. COMPATIBILITY RISKS
+Identify known and uncertain compatibility concerns.
+
+7. QUALITY CONTROL
+Suggest appearance, pH, viscosity, stability,
+microbiological and other relevant tests.
+
+8. LAB TRIAL REQUIREMENTS
+Clearly identify assumptions and missing supplier specifications.
+
+IMPORTANT:
+- Do not invent raw material grades or concentrations.
 - Distinguish active matter from supplied solution concentration.
 - Do not assume unknown ingredients are compatible.
-- Do not claim the formula is validated or commercially approved.
-- Clearly mark assumptions and items requiring laboratory trials.
+- Do not invent exact processing parameters without justification.
+- Formula must total 100%, or clearly explain why a reliable
+  formula cannot yet be calculated.
+- Never claim the formula is validated or commercially approved.
 """
 
-                with st.spinner("Developing formulation..."):
+                with st.spinner("Developing advanced formulation..."):
+
                     response = client.models.generate_content(
-                        model="gemini-3.8-flash",
+                        model="gemini-3.5-flash-lite",
                         contents=prompt
                     )
 
-                st.subheader("Generated Formulation")
-                st.markdown(response.text)
+                if response.text:
+                    st.session_state["generated_formula"] = response.text
+                    st.subheader("🧪 Generated Formulation")
+                    st.markdown(response.text)
 
-                st.download_button(
-                    "Download Formulation",
-                    response.text,
-                    file_name="cosmo_formula.txt"
-                )
+                    st.download_button(
+                        "📥 Download Formulation",
+                        response.text,
+                        file_name="cosmo_advanced_formula.txt"
+                    )
+                else:
+                    st.warning("AI returned an empty response.")
 
             except Exception as e:
                 st.error("Formula generation failed.")
                 st.code(str(e))
+
 
 # FORMULA VALIDATION
 elif menu == "Formula Validation":
