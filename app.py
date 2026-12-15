@@ -684,6 +684,93 @@ Important:
             st.code(str(e))
 
 
+elif menu == "Formula Quality Score":
+    st.header("🏆 Formula Quality Score")
+    st.caption("AI-Powered Cosmetic Formula Assessment")
+
+    product_name = st.text_input(
+        "Product Name",
+        placeholder="Example: Premium Hand Cream"
+    )
+
+    formula_text = st.text_area(
+        "Enter Complete Formula",
+        height=220,
+        placeholder="Water, 70\nGlycerin, 5\nEDTA, 0.1\nPreservative, 1"
+    )
+
+    target_ph = st.text_input(
+        "Target pH",
+        placeholder="Example: 5.5-6.0"
+    )
+
+    measured_ph = st.text_input(
+        "Measured pH",
+        placeholder="Example: 5.7"
+    )
+
+    if st.button("🏆 Calculate Quality Score"):
+        if product_name.strip() and formula_text.strip():
+            prompt = f"""
+You are a cosmetic formulation R&D assessment assistant.
+
+Evaluate this preliminary formula:
+
+Product: {product_name}
+Formula:
+{formula_text}
+
+Target pH: {target_ph}
+Measured pH: {measured_ph}
+
+Give a preliminary score out of 100 using these weights:
+
+1. Ingredient information and completeness: 20
+2. Ingredient compatibility: 25
+3. pH suitability: 15
+4. Preservative system review: 20
+5. Stability and QC planning: 20
+
+Output:
+- Total score out of 100
+- Score for each category
+- Strengths
+- Missing information
+- Potential formulation risks
+- Recommended laboratory tests
+- Improvement suggestions
+
+Rules:
+- Do not invent ingredient specifications.
+- If information is missing, mark it as not assessed.
+- Do not award full marks without supporting information.
+- Do not claim product safety, efficacy or stability.
+- Explain that laboratory testing is required.
+"""
+
+            try:
+                client = genai.Client(
+                    api_key=st.secrets["GEMINI_API_KEY"]
+                )
+
+                response = client.models.generate_content(
+                    model="gemini-3.5-flash-lite",
+                    contents=prompt
+                )
+
+                if response.text:
+                    st.subheader("📊 Formula Quality Assessment")
+                    st.markdown(response.text)
+                else:
+                    st.warning("AI returned an empty response.")
+
+            except Exception as e:
+                st.error("Quality assessment failed.")
+                st.caption(str(e))
+
+        else:
+            st.warning("Enter product name and formula first.")
+
 elif menu == "Admin Approval Panel":
     st.header("🛡️ Ingredient Approval Panel")
 
