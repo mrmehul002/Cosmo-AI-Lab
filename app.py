@@ -635,8 +635,7 @@ elif menu == "Ingredient Database":
             st.write("**Grade:**", item["grade"])
             st.write("**Supplier:**", item["supplier"])
 
-            st.subheader("Technical Notes")
-         
+   
         if st.button("🤖 Generate Technical Details with AI"):
             if name.strip() and inci.strip():
                 prompt = f"""
@@ -675,6 +674,7 @@ elif menu == "Ingredient Database":
                     st.caption(str(e))
             else:
                 st.warning("Enter Ingredient Name and INCI Name first.")
+
    st.write(item["technical_notes"] or "No notes available.")
 
             st.write("Chemical Description:", item.get("chemical_description") or "Not provided")
