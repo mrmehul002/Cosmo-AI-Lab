@@ -515,28 +515,35 @@ elif menu == "Ingredient Database":
         supplier = st.text_input("Supplier Name")
         notes = st.text_area("Technical Notes")
 
-        chemical_description = st.text_area("Chemical Description")
+
+        chemical_description = st.text_area(
+            "Chemical Description", key="chemical_description"
+        )
 
         formulation_types = st.text_input(
             "Recommended Formulation Types",
-            placeholder="Shampoo, Conditioner, Lotion"
+            placeholder="Shampoo, Conditioner, Lotion",
+            key="formulation_types"
         )
 
         compatibility_notes = st.text_area(
-            "Ingredient Compatibility"
+            "Ingredient Compatibility",
+            key="compatibility_notes"
         )
 
         incompatibility_warnings = st.text_area(
-            "Incompatibility Warnings"
+            "Incompatibility Warnings",
+            key="incompatibility_warnings"
         )
 
         storage_conditions = st.text_input(
-            "Storage Conditions"
+            "Storage Conditions", key="storage_conditions"
         )
 
         tds_coa_reference = st.text_input(
-            "TDS / COA Reference"
+            "TDS / COA Reference", key="tds_coa_reference"
         )
+
 
         submitted = st.form_submit_button("Submit for Approval")
     ai_name = st.text_input("AI Ingredient Name", key="ai_name")
