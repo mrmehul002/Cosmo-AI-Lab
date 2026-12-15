@@ -146,6 +146,7 @@ menu = st.sidebar.radio(
         "Formula Validation",
         "Admin Approval Panel",
         "Ingredient Database",
+        "Ingredient Compatibility Checker",
         "Batch Calculator",
         "Formula Builder",
         "SOP Generator",
