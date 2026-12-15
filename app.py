@@ -579,9 +579,9 @@ INCI Name: {ai_inci}
                     contents=prompt
                 )
 
-                import json
+                   import json
 
-                                if not response.text:
+                if not response.text:
                     st.error("Gemini returned an empty response.")
                     st.stop()
 
@@ -601,12 +601,6 @@ INCI Name: {ai_inci}
 
                 st.success("AI details generated! Review the form fields.")
                 st.rerun()
-
-            except Exception as e:
-                st.error("AI analysis failed.")
-                st.caption(str(e))
-
-
 
             except Exception as e:
                 st.error("AI analysis failed.")
