@@ -539,7 +539,8 @@ elif menu == "Ingredient Database":
         )
 
         submitted = st.form_submit_button("Submit for Approval")
-
+    ai_name = st.text_input("AI Ingredient Name", key="ai_name")
+    ai_inci = st.text_input("AI INCI Name", key="ai_inci")
     if st.button("🤖 Generate Technical Details with AI"):
         if name.strip() and inci.strip():
             prompt = f"""
