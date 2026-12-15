@@ -563,6 +563,7 @@ IMPORTANT:
 
             except Exception as e:
                 st.error("Formula generation failed.")
+st.stop()
                 st.code(str(e))
 
 # FORMULA VALIDATION ENGINE 2.0
