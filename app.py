@@ -153,6 +153,7 @@ menu = st.sidebar.radio(
         "Formula Builder",
         "SOP Generator",
         "COA Generator"
+        "Company Settings",
     ]
 )
 
@@ -1002,7 +1003,63 @@ elif menu == "Admin Approval Panel":
 
 
 
+elif menu == "Company Settings":
+    st.header("🏢 Company Settings")
+    st.caption("Manage your company details for formulation documents")
 
+    user_id = st.session_state.auth_user["id"]
+
+    try:
+        result = supabase.table("company_settings") \
+            .select("*") \
+            .eq("user_id", user_id) \
+            .execute()
+
+        settings = result.data[0] if result.data else {}
+
+        with st.form("company_settings_form"):
+            company_name = st.text_input(
+                "Company Name",
+                value=settings.get("company_name") or ""
+            )
+
+            company_address = st.text_area(
+                "Company Address",
+                value=settings.get("company_address") or ""
+            )
+
+            prepared_by = st.text_input(
+                "Prepared By",
+                value=settings.get("prepared_by") or ""
+            )
+
+            production_by = st.text_input(
+                "Production By",
+                value=settings.get("production_by") or ""
+            )
+
+            approved_by = st.text_input(
+                "Approved By",
+                value=settings.get("approved_by") or ""
+            )
+
+            submitted = st.form_submit_button("💾 Save Company Settings")
+
+            if submitted:
+                supabase.table("company_settings").upsert({
+                    "user_id": user_id,
+                    "company_name": company_name,
+                    "company_address": company_address,
+                    "prepared_by": prepared_by,
+                    "production_by": production_by,
+                    "approved_by": approved_by
+                }, on_conflict="user_id").execute()
+
+                st.success("Company settings saved!")
+
+    except Exception as e:
+        st.error("Unable to load company settings.")
+        st.code(str(e))
 elif menu == "Ingredient Database":
     import json
 
