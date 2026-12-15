@@ -144,11 +144,11 @@ menu = st.sidebar.radio(
         "AI Assistant",
         "Advanced Formula Generator",
         "Formula Validation",
+        "Formula Quality Score",
         "Admin Approval Panel",
         "Ingredient Database",
         "Ingredient Compatibility Checker",
         "Batch Calculator",
-        "Formula Quality Score",
         "Formula Builder",
         "SOP Generator",
         "COA Generator"
