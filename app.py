@@ -438,6 +438,60 @@ elif menu == "Formula Validation":
         "For water Q.S., enter Water, QS on a separate line."
     )
 
+    # AI FORMULATION RISK ANALYZER
+    if st.button("🤖 Analyze Formulation Risks"):
+        if formula.strip():
+            prompt = f"""
+You are a cosmetic formulation R&D assistant.
+
+Analyze this cosmetic formula:
+
+{formula}
+
+Batch Size: {batch_size} kg
+Target pH: {target_ph}
+
+Provide the following sections:
+
+1. Ingredient Function Analysis
+2. Ingredient Compatibility Risks
+3. Possible Incompatibility Warnings
+4. pH Related Risks
+5. Emulsion and Stability Risks
+6. Preservative System Review
+7. Manufacturing Precautions
+8. Recommended Laboratory Tests
+
+Important:
+- Do not invent ingredient specifications.
+- Mention when supplier TDS or COA is required.
+- Do not claim that the formula is stable or safe without testing.
+- Clearly distinguish confirmed facts from possible risks.
+- Give practical cosmetic R&D guidance.
+"""
+
+            try:
+                client = genai.Client(
+                    api_key=st.secrets["GEMINI_API_KEY"]
+                )
+
+                response = client.models.generate_content(
+                    model="gemini-3.5-flash-lite",
+                    contents=prompt
+                )
+
+                if response.text:
+                    st.subheader("🧪 AI Formulation Risk Report")
+                    st.markdown(response.text)
+                else:
+                    st.warning("AI returned an empty response.")
+
+            except Exception as e:
+                st.error("AI analysis failed.")
+                st.caption(str(e))
+        else:
+            st.warning("Please enter ingredients first.")
+
     if st.button("🔍 Validate Formula", type="primary"):
         try:
             rows = []
