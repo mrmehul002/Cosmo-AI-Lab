@@ -184,6 +184,130 @@ if menu == "Dashboard":
     st.write("• SOP Generator")
     st.write("• COA Generator")
 
+elif menu == "Formula Library":
+    st.header("📚 Formula Library")
+    st.caption("Save, Search and Manage Your Cosmetic Formulations")
+
+    if "auth_user" not in st.session_state:
+        st.warning("Please login first.")
+        st.stop()
+
+    user_id = st.session_state.auth_user["id"]
+
+    st.subheader("➕ Save New Formula")
+
+    with st.form("save_formula_form"):
+        product_name = st.text_input(
+            "Product Name",
+            placeholder="Example: Premium Hand Cream"
+        )
+
+        batch_size = st.number_input(
+            "Batch Size (kg)",
+            min_value=0.0,
+            value=1.0
+        )
+
+        target_ph = st.text_input(
+            "Target pH",
+            placeholder="Example: 5.5-6.0"
+        )
+
+        formula_text = st.text_area(
+            "Formula Ingredients",
+            placeholder="Water, 70\nGlycerin, 5\nEDTA, 0.1"
+        )
+
+        generated_formula = st.text_area(
+            "Complete Formula / AI Report",
+            placeholder="Paste your complete AI-generated formula here..."
+        )
+
+        save_button = st.form_submit_button("💾 Save Formula")
+
+    if save_button:
+        if product_name.strip() and formula_text.strip():
+            try:
+                supabase.table("formula_library").insert({
+                    "user_id": user_id,
+                    "product_name": product_name.strip(),
+                    "batch_size": batch_size,
+                    "target_ph": target_ph.strip(),
+                    "formula_text": formula_text.strip(),
+                    "generated_formula": generated_formula.strip()
+                }).execute()
+
+                st.success("Formula saved successfully!")
+
+            except Exception as e:
+                st.error("Formula could not be saved.")
+                st.caption(str(e))
+        else:
+            st.warning("Enter Product Name and Formula Ingredients.")
+
+    st.divider()
+    st.subheader("📖 My Saved Formulas")
+
+    search_formula = st.text_input(
+        "Search Formula",
+        placeholder="Search by product name..."
+    )
+
+    try:
+        result = (
+            supabase.table("formula_library")
+            .select("*")
+            .eq("user_id", user_id)
+            .order("created_at", desc=True)
+            .execute()
+        )
+
+        saved_formulas = result.data or []
+
+        if search_formula.strip():
+            saved_formulas = [
+                item for item in saved_formulas
+                if search_formula.lower()
+                in item["product_name"].lower()
+            ]
+
+        if not saved_formulas:
+            st.info("No saved formulas found.")
+
+        for item in saved_formulas:
+            with st.expander(item["product_name"]):
+                st.write("Batch Size:", item["batch_size"], "kg")
+                st.write("Target pH:", item["target_ph"])
+                st.text_area(
+                    "Ingredients",
+                    value=item["formula_text"],
+                    disabled=True,
+                    key=f"formula_text_{item['id']}"
+                )
+
+                if item.get("generated_formula"):
+                    st.text_area(
+                        "Complete Formula / AI Report",
+                        value=item["generated_formula"],
+                        disabled=True,
+                        key=f"formula_report_{item['id']}"
+                    )
+
+                if st.button(
+                    "🗑️ Delete Formula",
+                    key=f"delete_formula_{item['id']}"
+                ):
+                    supabase.table("formula_library").delete().eq(
+                        "id", item["id"]
+                    ).eq("user_id", user_id).execute()
+
+                    st.success("Formula deleted.")
+                    st.rerun()
+
+    except Exception as e:
+        st.error("Could not load Formula Library.")
+        st.caption(str(e))
+
 # AI ASSISTANT
 elif menu == "AI Assistant":
     st.header("🤖 COSMO AI Assistant")
