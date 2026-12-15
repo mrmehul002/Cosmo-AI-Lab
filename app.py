@@ -493,8 +493,8 @@ elif menu == "Ingredient Database":
     st.caption("Submit Cosmetic Raw Materials for Admin Approval")
 
     with st.form("ingredient_form"):
-        name = st.text_input("Ingredient Name")
-        inci = st.text_input("INCI Name")
+   name = st.text_input("Ingredient Name", key="ingredient_name")
+inci = st.text_input("INCI Name", key="ingredient_inci")
 
         function = st.selectbox("Ingredient Function", [
             "Humectant", "Emulsifier", "Surfactant",
