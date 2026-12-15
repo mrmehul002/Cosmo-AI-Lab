@@ -561,34 +561,68 @@ elif menu == "Formula Validation":
             else:
                 st.success("No duplicate ingredient names detected.")
 
-            # pH warning system
+    
+            # ADVANCED pH RANGE VALIDATOR
             if measured_ph.strip():
                 try:
                     ph_value = float(measured_ph)
 
                     if not 0 <= ph_value <= 14:
-                        st.warning("Measured pH must be between 0 and 14.")
-                    elif target_ph.strip():
-                        st.info(
-                            "Compare measured pH with your target pH range "
-                            "and adjust only after checking compatibility."
-                        )
-                        st.write(f"Measured pH: {ph_value}")
-                        st.write(f"Target pH: {target_ph}")
-                    else:
+                        st.error("Measured pH must be between 0 and 14.")
+
+                    elif not target_ph.strip():
                         st.info(
                             f"Measured pH: {ph_value}. "
-                            "Enter target pH for comparison."
+                            "Enter target pH range for comparison."
                         )
 
-                except ValueError:
-                    st.warning("Enter a valid measured pH number.")
+                    else:
+                        import re
 
-            st.warning(
-                "Important: This tool checks arithmetic and basic input "
-                "issues only. It does not validate ingredient compatibility, "
-                "preservative efficacy, stability, safety or regulatory compliance."
-            )
+                        match = re.fullmatch(
+                            r"\s*(\d+(?:\.\d+)?)\s*(?:-|–|to)\s*(\d+(?:\.\d+)?)\s*",
+                            target_ph.strip(),
+                            re.IGNORECASE
+                        )
+
+                        if match:
+                            lower = float(match.group(1))
+                            upper = float(match.group(2))
+
+                            if not 0 <= lower <= upper <= 14:
+                                st.error("Invalid target pH range.")
+
+                            elif lower <= ph_value <= upper:
+                                st.success(
+                                    f"PASS: pH {ph_value} is within "
+                                    f"target range {lower}-{upper}."
+                                )
+
+                            else:
+                                st.error(
+                                    f"FAIL: pH {ph_value} is outside "
+                                    f"target range {lower}-{upper}."
+                                )
+
+                        else:
+                            target_value = float(target_ph)
+
+                            if not 0 <= target_value <= 14:
+                                st.error("Target pH must be between 0 and 14.")
+
+                            elif abs(ph_value - target_value) <= 0.1:
+                                st.success("PASS: pH is close to target.")
+
+                            else:
+                                st.warning(
+                                    f"Measured pH: {ph_value}; "
+                                    f"Target pH: {target_value}. "
+                                    "Review pH adjustment."
+                                )
+
+                except ValueError:
+                    st.error("Invalid pH. Example: 5.5 or 5.5-6.0")
+
 
         except Exception as e:
             st.error("Formula validation failed.")
