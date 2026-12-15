@@ -636,7 +636,46 @@ elif menu == "Ingredient Database":
             st.write("**Supplier:**", item["supplier"])
 
             st.subheader("Technical Notes")
-            st.write(item["technical_notes"] or "No notes available.")
+         
+        if st.button("🤖 Generate Technical Details with AI"):
+            if name.strip() and inci.strip():
+                prompt = f"""
+                Analyze this cosmetic raw material:
+
+                Ingredient Name: {name}
+                INCI Name: {inci}
+
+                Provide:
+                1. Chemical Description
+                2. Recommended Formulation Types
+                3. Ingredient Compatibility
+                4. Incompatibility Warnings
+                5. Storage Conditions
+                6. Typical Usage Range
+
+                Give technically cautious information.
+                Clearly mark unknown information.
+                Do not invent supplier-specific specifications.
+                """
+
+                try:
+                    client = genai.Client(
+                        api_key=st.secrets["GEMINI_API_KEY"]
+                    )
+
+                    response = client.models.generate_content(
+                        model="gemini-3.8-flash",
+                        contents=prompt
+                    )
+
+                    st.info(response.text)
+
+                except Exception as e:
+                    st.error("AI analysis failed.")
+                    st.caption(str(e))
+            else:
+                st.warning("Enter Ingredient Name and INCI Name first.")
+   st.write(item["technical_notes"] or "No notes available.")
 
             st.write("Chemical Description:", item.get("chemical_description") or "Not provided")
             st.write("Recommended Formulation Types:", item.get("formulation_types") or "Not provided")
