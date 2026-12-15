@@ -548,13 +548,14 @@ elif menu == "Ingredient Database":
         submitted = st.form_submit_button("Submit for Approval")
     ai_name = st.text_input("AI Ingredient Name", key="ai_name")
     ai_inci = st.text_input("AI INCI Name", key="ai_inci")
+ 
     if st.button("🤖 Generate Technical Details with AI"):
         if ai_name.strip() and ai_inci.strip():
             prompt = f"""
             Analyze this cosmetic raw material:
 
             Ingredient Name: {ai_name}
-INCI Name: {ai_inci}
+            INCI Name: {ai_inci}
 
             Provide:
             1. Chemical Description
@@ -562,14 +563,25 @@ INCI Name: {ai_inci}
             3. Ingredient Compatibility
             4. Incompatibility Warnings
             5. Storage Conditions
-            6. Typical Usage Range
+            6. TDS / COA Reference
 
             Clearly mark uncertain information.
             Do not invent supplier-specific specifications.
+
+            Return ONLY valid JSON:
+            {{
+                "chemical_description": "",
+                "formulation_types": "",
+                "compatibility_notes": "",
+                "incompatibility_warnings": "",
+                "storage_conditions": "",
+                "tds_coa_reference": ""
+            }}
             """
 
-            
             try:
+                import json
+
                 client = genai.Client(
                     api_key=st.secrets["GEMINI_API_KEY"]
                 )
@@ -579,18 +591,11 @@ INCI Name: {ai_inci}
                     contents=prompt
                 )
 
-                   import json
-
                 if not response.text:
                     st.error("Gemini returned an empty response.")
                     st.stop()
 
-                try:
-                    data = json.loads(response.text)
-                except json.JSONDecodeError:
-                    st.error("Gemini returned invalid JSON.")
-                    st.code(response.text)
-                    st.stop()
+                data = json.loads(response.text)
 
                 st.session_state["chemical_description"] = data.get("chemical_description", "")
                 st.session_state["formulation_types"] = data.get("formulation_types", "")
@@ -607,6 +612,7 @@ INCI Name: {ai_inci}
                 st.caption(str(e))
         else:
             st.warning("Enter Ingredient Name and INCI Name first.")
+
 
         if submitted:
             if name.strip() and inci.strip():
