@@ -636,12 +636,14 @@ elif menu == "Ingredient Database":
             st.write("**Supplier:**", item["supplier"])
 
             st.subheader("Technical Notes")
-                       st.write("**Chemical Description:**", item.get("chemical_description") or "Not provided")
-            st.write("**Recommended Formulation Types:**", item.get("formulation_types") or "Not provided")
-            st.write("**Ingredient Compatibility:**", item.get("compatibility_notes") or "Not provided")
-            st.write("**Incompatibility Warnings:**", item.get("incompatibility_warnings") or "Not provided")
-            st.write("**Storage Conditions:**", item.get("storage_conditions") or "Not provided")
-            st.write("**TDS / COA Reference:**", item.get("tds_coa_reference") or "Not provided") st.write(item["technical_notes"] or "No notes available.")
+            st.write(item["technical_notes"] or "No notes available.")
+
+            st.write("Chemical Description:", item.get("chemical_description") or "Not provided")
+            st.write("Recommended Formulation Types:", item.get("formulation_types") or "Not provided")
+            st.write("Ingredient Compatibility:", item.get("compatibility_notes") or "Not provided")
+            st.write("Incompatibility Warnings:", item.get("incompatibility_warnings") or "Not provided")
+            st.write("Storage Conditions:", item.get("storage_conditions") or "Not provided")
+            st.write("TDS / COA Reference:", item.get("tds_coa_reference") or "Not provided")
 
         else:
             st.info("No approved ingredients available yet.")
