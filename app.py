@@ -152,7 +152,7 @@ menu = st.sidebar.radio(
         "Batch Calculator",
         "Formula Builder",
         "SOP Generator",
-        "COA Generator"
+        "COA Generator",
         "Company Settings",
     ]
 )
