@@ -539,6 +539,44 @@ elif menu == "Ingredient Database":
 
         submitted = st.form_submit_button("Submit for Approval")
 
+    if st.button("🤖 Generate Technical Details with AI"):
+        if name.strip() and inci.strip():
+            prompt = f"""
+            Analyze this cosmetic raw material:
+
+            Ingredient Name: {name}
+            INCI Name: {inci}
+
+            Provide:
+            1. Chemical Description
+            2. Recommended Formulation Types
+            3. Ingredient Compatibility
+            4. Incompatibility Warnings
+            5. Storage Conditions
+            6. Typical Usage Range
+
+            Clearly mark uncertain information.
+            Do not invent supplier-specific specifications.
+            """
+
+            try:
+                client = genai.Client(
+                    api_key=st.secrets["GEMINI_API_KEY"]
+                )
+
+                response = client.models.generate_content(
+                    model="gemini-3.8-flash",
+                    contents=prompt
+                )
+
+                st.info(response.text)
+
+            except Exception as e:
+                st.error("AI analysis failed.")
+                st.caption(str(e))
+        else:
+            st.warning("Enter Ingredient Name and INCI Name first.")
+
         if submitted:
             if name.strip() and inci.strip():
                 try:
