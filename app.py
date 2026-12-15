@@ -141,6 +141,7 @@ menu = st.sidebar.radio(
     "Select Module",
     [
         "Dashboard",
+        "Formula Library",
         "AI Assistant",
         "Advanced Formula Generator",
         "Formula Validation",
