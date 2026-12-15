@@ -520,6 +520,24 @@ IMPORTANT:
                         response.text,
                         file_name="cosmo_advanced_formula.txt"
                     )
+                    if st.button("💾 Save to Formula Library"):
+                        try:
+                            user_id = st.session_state.auth_user["id"]
+
+                            supabase.table("formula_library").insert({
+                                "user_id": user_id,
+                                "product_name": product,
+                                "batch_size": batch_size,
+                                "target_ph": target_ph,
+                                "formula_text": materials,
+                                "generated_formula": response.text
+                            }).execute()
+
+                            st.success("Formula saved to Formula Library!")
+
+                        except Exception as e:
+                            st.error("Formula could not be saved.")
+                            st.code(str(e))
                 else:
                     st.warning("AI returned an empty response.")
 
