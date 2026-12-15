@@ -503,7 +503,7 @@ IMPORTANT:
 - Never claim the formula is validated or commercially approved.
 """
 
-                with                 with st.spinner("Developing advanced formulation..."):
+                               with st.spinner("Developing advanced formulation..."):
 
                     import time
 
