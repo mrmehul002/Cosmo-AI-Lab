@@ -542,12 +542,12 @@ elif menu == "Ingredient Database":
     ai_name = st.text_input("AI Ingredient Name", key="ai_name")
     ai_inci = st.text_input("AI INCI Name", key="ai_inci")
     if st.button("🤖 Generate Technical Details with AI"):
-        if name.strip() and inci.strip():
+        if ai_name.strip() and ai_inci.strip():
             prompt = f"""
             Analyze this cosmetic raw material:
 
-            Ingredient Name: {name}
-            INCI Name: {inci}
+            Ingredient Name: {ai_name}
+INCI Name: {ai_inci}
 
             Provide:
             1. Chemical Description
