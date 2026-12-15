@@ -568,30 +568,35 @@ INCI Name: {ai_inci}
             Do not invent supplier-specific specifications.
             """
 
+            
             try:
                 client = genai.Client(
                     api_key=st.secrets["GEMINI_API_KEY"]
                 )
 
-              
-response = client.models.generate_content(
-    model="gemini-3.8-flash",
-    contents=prompt
-)
+                response = client.models.generate_content(
+                    model="gemini-3.8-flash",
+                    contents=prompt
+                )
 
-import json
+                import json
 
-data = json.loads(response.text)
+                data = json.loads(response.text)
 
-st.session_state["chemical_description"] = data.get("chemical_description", "")
-st.session_state["formulation_types"] = data.get("formulation_types", "")
-st.session_state["compatibility_notes"] = data.get("compatibility_notes", "")
-st.session_state["incompatibility_warnings"] = data.get("incompatibility_warnings", "")
-st.session_state["storage_conditions"] = data.get("storage_conditions", "")
-st.session_state["tds_coa_reference"] = data.get("tds_coa_reference", "")
+                st.session_state["chemical_description"] = data.get("chemical_description", "")
+                st.session_state["formulation_types"] = data.get("formulation_types", "")
+                st.session_state["compatibility_notes"] = data.get("compatibility_notes", "")
+                st.session_state["incompatibility_warnings"] = data.get("incompatibility_warnings", "")
+                st.session_state["storage_conditions"] = data.get("storage_conditions", "")
+                st.session_state["tds_coa_reference"] = data.get("tds_coa_reference", "")
 
-st.success("AI details generated! Review the form fields.")
-st.rerun()
+                st.success("AI details generated! Review the form fields.")
+                st.rerun()
+
+            except Exception as e:
+                st.error("AI analysis failed.")
+                st.caption(str(e))
+
 
 
             except Exception as e:
