@@ -489,31 +489,166 @@ elif menu == "Admin Approval Panel":
 
 
 
-if submitted:
-            if name.strip() and inci.strip():
-                try:
-                    supabase.table("ingredients").insert({
-                        "name": name.strip(),
-                        "inci_name": inci.strip(),
-                        "function": function,
-                        "usage_range": usage,
-                        "ph_compatibility": ph,
-                        "solubility": solubility,
-                        "grade": grade,
-                        "supplier": supplier,
-                        "technical_notes": notes,
-                        "status": "pending",
-                        "submitted_by": st.session_state.auth_user["id"]
-                    }).execute()
 
-                    st.success("Ingredient submitted for Admin Approval!")
+elif menu == "Ingredient Database":
+    import json
 
-                except Exception as e:
-                    st.error("Ingredient submission failed.")
-                    st.caption(str(e))
-            else:
-                st.warning("Ingredient Name and INCI Name are required.")
+    st.header("🧪 Ingredient Database")
+    st.caption("Submit Cosmetic Raw Materials for Admin Approval")
 
+    # AI ANALYZER - BEFORE FORM
+    st.subheader("🤖 AI Ingredient Analyzer")
+
+    ai_name = st.text_input("AI Ingredient Name", key="ai_name")
+    ai_inci = st.text_input("AI INCI Name", key="ai_inci")
+
+    if st.button("🤖 Generate Technical Details with AI"):
+        if ai_name.strip() and ai_inci.strip():
+
+            prompt = f"""
+            Analyze this cosmetic raw material.
+
+            Ingredient Name: {ai_name}
+            INCI Name: {ai_inci}
+
+            Return ONLY valid JSON:
+            {{
+                "chemical_description": "",
+                "formulation_types": "",
+                "compatibility_notes": "",
+                "incompatibility_warnings": "",
+                "storage_conditions": "",
+                "tds_coa_reference": ""
+            }}
+
+            Clearly mark uncertain information.
+            Do not invent supplier-specific specifications.
+            """
+
+            try:
+                client = genai.Client(
+                    api_key=st.secrets["GEMINI_API_KEY"]
+                )
+
+                response = client.models.generate_content(
+                    model="gemini-3.5-flash-lite",
+                    contents=prompt
+                )
+
+                if not response.text:
+                    st.error("Gemini returned an empty response.")
+                    st.stop()
+
+                data = json.loads(response.text)
+
+                # Set values BEFORE form widgets are created
+                st.session_state["chemical_description"] = data.get("chemical_description", "")
+                st.session_state["formulation_types"] = data.get("formulation_types", "")
+                st.session_state["compatibility_notes"] = data.get("compatibility_notes", "")
+                st.session_state["incompatibility_warnings"] = data.get("incompatibility_warnings", "")
+                st.session_state["storage_conditions"] = data.get("storage_conditions", "")
+                st.session_state["tds_coa_reference"] = data.get("tds_coa_reference", "")
+
+                st.success("AI details generated! Review the form below.")
+
+            except Exception as e:
+                st.error("AI analysis failed.")
+                st.caption(str(e))
+
+        else:
+            st.warning("Enter Ingredient Name and INCI Name first.")
+
+    st.divider()
+
+    # INGREDIENT FORM
+    with st.form("ingredient_form"):
+
+        name = st.text_input("Ingredient Name", key="ingredient_name")
+        inci = st.text_input("INCI Name", key="ingredient_inci")
+
+        function = st.selectbox("Ingredient Function", [
+            "Humectant", "Emulsifier", "Surfactant",
+            "Preservative", "Thickener", "Emollient",
+            "Active Ingredient", "Conditioning Agent", "Other"
+        ])
+
+        usage = st.text_input("Recommended Usage Range (%)")
+        ph = st.text_input("pH Compatibility")
+
+        solubility = st.selectbox("Solubility", [
+            "Water Soluble", "Oil Soluble",
+            "Both", "Dispersible", "Unknown"
+        ])
+
+        grade = st.text_input("Grade / Concentration")
+        supplier = st.text_input("Supplier Name")
+        notes = st.text_area("Technical Notes")
+
+        chemical_description = st.text_area(
+            "Chemical Description",
+            key="chemical_description"
+        )
+
+        formulation_types = st.text_input(
+            "Recommended Formulation Types",
+            key="formulation_types"
+        )
+
+        compatibility_notes = st.text_area(
+            "Ingredient Compatibility",
+            key="compatibility_notes"
+        )
+
+        incompatibility_warnings = st.text_area(
+            "Incompatibility Warnings",
+            key="incompatibility_warnings"
+        )
+
+        storage_conditions = st.text_input(
+            "Storage Conditions",
+            key="storage_conditions"
+        )
+
+        tds_coa_reference = st.text_input(
+            "TDS / COA Reference",
+            key="tds_coa_reference"
+        )
+
+        submitted = st.form_submit_button("Submit for Approval")
+
+    # SAVE INGREDIENT
+    if submitted:
+        if name.strip() and inci.strip():
+            try:
+                supabase.table("ingredients").insert({
+                    "name": name.strip(),
+                    "inci_name": inci.strip(),
+                    "function": function,
+                    "usage_range": usage,
+                    "ph_compatibility": ph,
+                    "solubility": solubility,
+                    "grade": grade,
+                    "supplier": supplier,
+                    "technical_notes": notes,
+                    "chemical_description": chemical_description,
+                    "formulation_types": formulation_types,
+                    "compatibility_notes": compatibility_notes,
+                    "incompatibility_warnings": incompatibility_warnings,
+                    "storage_conditions": storage_conditions,
+                    "tds_coa_reference": tds_coa_reference,
+                    "status": "pending",
+                    "submitted_by": st.session_state.auth_user["id"]
+                }).execute()
+
+                st.success("Ingredient submitted for Admin Approval!")
+
+            except Exception as e:
+                st.error("Ingredient submission failed.")
+                st.caption(str(e))
+        else:
+            st.warning("Ingredient Name and INCI Name are required.")
+
+    # APPROVED INGREDIENTS
     st.divider()
     st.subheader("Approved Ingredients")
 
@@ -525,22 +660,20 @@ if submitted:
             .execute()
         )
 
-      
-       
         if result.data:
             search_text = st.text_input(
                 "🔍 Search Ingredient",
                 placeholder="Search by Ingredient or INCI name"
             )
 
-            functions = sorted(set(
+            functions_list = sorted(set(
                 item["function"] or "Other"
                 for item in result.data
             ))
 
             selected_function = st.selectbox(
                 "Filter by Function",
-                ["All"] + functions
+                ["All"] + functions_list
             )
 
             filtered_data = [
@@ -569,89 +702,35 @@ if submitted:
                 selected_index = ingredient_names.index(selected_name)
                 item = filtered_data[selected_index]
 
+                st.divider()
+                st.subheader("🧪 Ingredient Technical Details")
+
+                st.write("**Ingredient Name:**", item["name"])
+                st.write("**INCI Name:**", item["inci_name"])
+                st.write("**Function:**", item["function"])
+                st.write("**Usage Range:**", item["usage_range"])
+                st.write("**pH Compatibility:**", item["ph_compatibility"])
+                st.write("**Solubility:**", item["solubility"])
+                st.write("**Grade:**", item["grade"])
+                st.write("**Supplier:**", item["supplier"])
+                st.write("**Technical Notes:**", item.get("technical_notes") or "No notes available")
+
+                st.write("**Chemical Description:**", item.get("chemical_description") or "Not provided")
+                st.write("**Recommended Formulation Types:**", item.get("formulation_types") or "Not provided")
+                st.write("**Ingredient Compatibility:**", item.get("compatibility_notes") or "Not provided")
+                st.write("**Incompatibility Warnings:**", item.get("incompatibility_warnings") or "Not provided")
+                st.write("**Storage Conditions:**", item.get("storage_conditions") or "Not provided")
+                st.write("**TDS / COA Reference:**", item.get("tds_coa_reference") or "Not provided")
+
             else:
                 st.info("No matching ingredients found.")
-
-
-            st.divider()
-            st.subheader("🧪 Ingredient Technical Details")
-
-            st.write("**Ingredient Name:**", item["name"])
-            st.write("**INCI Name:**", item["inci_name"])
-            st.write("**Function:**", item["function"])
-            st.write("**Usage Range:**", item["usage_range"])
-            st.write("**pH Compatibility:**", item["ph_compatibility"])
-            st.write("**Solubility:**", item["solubility"])
-            st.write("**Grade:**", item["grade"])
-            st.write("**Supplier:**", item["supplier"])
-
-   
-        if st.button("🤖 Generate Technical Details with AI"):
-            if name.strip() and inci.strip():
-                prompt = f"""
-                Analyze this cosmetic raw material:
-
-                Ingredient Name: {name}
-                INCI Name: {inci}
-
-                Provide:
-                1. Chemical Description
-                2. Recommended Formulation Types
-                3. Ingredient Compatibility
-                4. Incompatibility Warnings
-                5. Storage Conditions
-                6. Typical Usage Range
-
-                Give technically cautious information.
-                Clearly mark unknown information.
-Return ONLY valid JSON in this exact format:
-
-{
-  "chemical_description": "",
-  "formulation_types": "",
-  "compatibility_notes": "",
-  "incompatibility_warnings": "",
-  "storage_conditions": "",
-  "tds_coa_reference": ""
-}
-
-Do not include markdown or text outside JSON.
-                Do not invent supplier-specific specifications.
-                """
-
-                try:
-                    client = genai.Client(
-                        api_key=st.secrets["GEMINI_API_KEY"]
-                    )
-
-                    response = client.models.generate_content(
-                        model="gemini-3.8-flash",
-                        contents=prompt
-                    )
-
-                    st.info(response.text)
-
-                except Exception as e:
-                    st.error("AI analysis failed.")
-                    st.caption(str(e))
-      
-            st.write(item["technical_notes"] or "No notes available.")
-
-            st.write("Chemical Description:", item.get("chemical_description") or "Not provided")
-            st.write("Recommended Formulation Types:", item.get("formulation_types") or "Not provided")
-            st.write("Ingredient Compatibility:", item.get("compatibility_notes") or "Not provided")
-            st.write("Incompatibility Warnings:", item.get("incompatibility_warnings") or "Not provided")
-            st.write("Storage Conditions:", item.get("storage_conditions") or "Not provided")
-            st.write("TDS / COA Reference:", item.get("tds_coa_reference") or "Not provided")
 
         else:
             st.info("No approved ingredients available yet.")
 
-
     except Exception as e:
         st.error("Could not load approved ingredients.")
         st.caption(str(e))
-
 
 # BATCH CALCULATOR
 elif menu == "Batch Calculator":
