@@ -148,6 +148,7 @@ menu = st.sidebar.radio(
         "Ingredient Database",
         "Ingredient Compatibility Checker",
         "Batch Calculator",
+        "Formula Quality Score",
         "Formula Builder",
         "SOP Generator",
         "COA Generator"
