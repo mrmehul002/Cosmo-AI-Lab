@@ -528,6 +528,7 @@ IMPORTANT:
                             else:
                                 raise
 
+                    
                     if response is not None and response.text:
                         st.session_state["generated_formula"] = response.text
                         st.subheader("🧪 Generated Formulation")
@@ -561,9 +562,10 @@ IMPORTANT:
                     else:
                         st.warning("AI returned an empty response.")
 
-                        except Exception as e:
+            except Exception as e:
                 st.error("Formula generation failed.")
                 st.code(str(e))
+
 
 # FORMULA VALIDATION ENGINE 2.0
 elif menu == "Formula Validation":
