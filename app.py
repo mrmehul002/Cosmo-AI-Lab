@@ -505,10 +505,28 @@ IMPORTANT:
 
                 with st.spinner("Developing advanced formulation..."):
 
-                    response = client.models.generate_content(
-                        model="gemini-3.5-flash-lite",
-                        contents=prompt
-                    )
+                                    import time
+
+                response = None
+
+                for attempt in range(3):
+                    try:
+                        response = client.models.generate_content(
+                            model="gemini-3.5-flash-lite",
+                            contents=prompt
+                        )
+                        break
+
+                    except Exception as e:
+                        error_text = str(e)
+
+                        if "503" in error_text or "UNAVAILABLE" in error_text:
+                            if attempt < 2:
+                                time.sleep(2 ** (attempt + 1))
+                            else:
+                                st.error("Gemini server is busy. Please try again later.")
+                        else:
+                            raise
 
                 if response.text:
                     st.session_state["generated_formula"] = response.text
