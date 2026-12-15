@@ -503,65 +503,67 @@ IMPORTANT:
 - Never claim the formula is validated or commercially approved.
 """
 
-                with st.spinner("Developing advanced formulation..."):
+                with                 with st.spinner("Developing advanced formulation..."):
 
-                                    import time
+                    import time
 
-                response = None
+                    response = None
 
-                for attempt in range(3):
-                    try:
-                        response = client.models.generate_content(
-                            model="gemini-3.5-flash-lite",
-                            contents=prompt
-                        )
-                        break
-
-                    except Exception as e:
-                        error_text = str(e)
-
-                        if "503" in error_text or "UNAVAILABLE" in error_text:
-                            if attempt < 2:
-                                time.sleep(2 ** (attempt + 1))
-                            else:
-                                st.error("Gemini server is busy. Please try again later.")
-                        else:
-                            raise
-
-                if response.text:
-                    st.session_state["generated_formula"] = response.text
-                    st.subheader("🧪 Generated Formulation")
-                    st.markdown(response.text)
-
-                    st.download_button(
-                        "📥 Download Formulation",
-                        response.text,
-                        file_name="cosmo_advanced_formula.txt"
-                    )
-                    if st.button("💾 Save to Formula Library"):
+                    for attempt in range(3):
                         try:
-                            user_id = st.session_state.auth_user["id"]
-
-                            supabase.table("formula_library").insert({
-                                "user_id": user_id,
-                                "product_name": product,
-                                "batch_size": batch_size,
-                                "target_ph": target_ph,
-                                "formula_text": materials,
-                                "generated_formula": response.text
-                            }).execute()
-
-                            st.success("Formula saved to Formula Library!")
+                            response = client.models.generate_content(
+                                model="gemini-3.5-flash-lite",
+                                contents=prompt
+                            )
+                            break
 
                         except Exception as e:
-                            st.error("Formula could not be saved.")
-                            st.code(str(e))
-                else:
-                    st.warning("AI returned an empty response.")
+                            error_text = str(e)
 
-            except Exception as e:
-                st.error("Formula generation failed.")
-                st.code(str(e))
+                            if "503" in error_text or "UNAVAILABLE" in error_text:
+                                if attempt < 2:
+                                    time.sleep(2 ** (attempt + 1))
+                                else:
+                                    st.error("Gemini server is busy. Please try again later.")
+                            else:
+                                raise
+
+                                        if response is not None and response.text:
+                        st.session_state["generated_formula"] = response.text
+                        st.subheader("🧪 Generated Formulation")
+                        st.markdown(response.text)
+
+                        st.download_button(
+                            "📥 Download Formulation",
+                            response.text,
+                            file_name="cosmo_advanced_formula.txt"
+                        )
+
+                        if st.button("💾 Save to Formula Library"):
+                            try:
+                                user_id = st.session_state.auth_user["id"]
+
+                                supabase.table("formula_library").insert({
+                                    "user_id": user_id,
+                                    "product_name": product,
+                                    "batch_size": batch,
+                                    "target_ph": target_ph,
+                                    "formula_text": materials,
+                                    "generated_formula": response.text
+                                }).execute()
+
+                                st.success("Formula saved to Formula Library!")
+
+                            except Exception as e:
+                                st.error("Formula could not be saved.")
+                                st.code(str(e))
+
+                    else:
+                        st.warning("AI returned an empty response.")
+
+                except Exception as e:
+                    st.error("Formula generation failed.")
+                    st.code(str(e))
 
 
 
