@@ -561,9 +561,8 @@ IMPORTANT:
                     else:
                         st.warning("AI returned an empty response.")
 
-            except Exception as e:
+                        except Exception as e:
                 st.error("Formula generation failed.")
-st.stop()
                 st.code(str(e))
 
 # FORMULA VALIDATION ENGINE 2.0
