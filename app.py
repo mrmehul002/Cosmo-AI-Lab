@@ -581,7 +581,16 @@ INCI Name: {ai_inci}
 
                 import json
 
-                data = json.loads(response.text)
+                                if not response.text:
+                    st.error("Gemini returned an empty response.")
+                    st.stop()
+
+                try:
+                    data = json.loads(response.text)
+                except json.JSONDecodeError:
+                    st.error("Gemini returned invalid JSON.")
+                    st.code(response.text)
+                    st.stop()
 
                 st.session_state["chemical_description"] = data.get("chemical_description", "")
                 st.session_state["formulation_types"] = data.get("formulation_types", "")
