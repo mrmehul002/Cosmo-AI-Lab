@@ -672,10 +672,8 @@ elif menu == "Ingredient Database":
                 except Exception as e:
                     st.error("AI analysis failed.")
                     st.caption(str(e))
-            else:
-                st.warning("Enter Ingredient Name and INCI Name first.")
-
-   st.write(item["technical_notes"] or "No notes available.")
+      
+            st.write(item["technical_notes"] or "No notes available.")
 
             st.write("Chemical Description:", item.get("chemical_description") or "Not provided")
             st.write("Recommended Formulation Types:", item.get("formulation_types") or "Not provided")
