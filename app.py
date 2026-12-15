@@ -4,6 +4,19 @@ from google import genai
 from google.genai import types
 from supabase import create_client
 
+import io
+import re
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.platypus import (
+    SimpleDocTemplate,
+    Paragraph,
+    Spacer,
+    Table,
+    TableStyle
+)
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.enums import TA_CENTER, TA_LEFT
 st.set_page_config(
     page_title="COSMO AI LAB",
     page_icon="🧪",
