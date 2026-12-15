@@ -733,6 +733,71 @@ elif menu == "Ingredient Database":
         st.error("Could not load approved ingredients.")
         st.caption(str(e))
 
+elif menu == "Ingredient Compatibility Checker":
+    st.header("🧪 Ingredient Compatibility Checker")
+    st.caption("AI-powered Cosmetic Ingredient Compatibility Analysis")
+
+    ingredient_1 = st.text_input(
+        "First Ingredient",
+        placeholder="Example: Niacinamide"
+    )
+
+    ingredient_2 = st.text_input(
+        "Second Ingredient",
+        placeholder="Example: Vitamin C"
+    )
+
+    target_ph = st.text_input(
+        "Target Formula pH (Optional)",
+        placeholder="Example: 5.5"
+    )
+
+    if st.button("🔍 Check Compatibility"):
+        if ingredient_1.strip() and ingredient_2.strip():
+
+            prompt = f"""
+            Analyze compatibility of two cosmetic ingredients.
+
+            Ingredient 1: {ingredient_1}
+            Ingredient 2: {ingredient_2}
+            Target formula pH: {target_ph or "Not specified"}
+
+            Explain:
+            1. Compatibility status
+            2. Chemical interaction risks
+            3. pH compatibility
+            4. Solubility and formulation concerns
+            5. Recommended precautions
+            6. Supporting technical references or uncertainties
+
+            Do not assume incompatibility without evidence.
+            Do not invent supplier-specific data.
+            Clearly distinguish established facts from uncertain risks.
+            """
+
+            try:
+                client = genai.Client(
+                    api_key=st.secrets["GEMINI_API_KEY"]
+                )
+
+                response = client.models.generate_content(
+                    model="gemini-3.5-flash-lite",
+                    contents=prompt
+                )
+
+                if response.text:
+                    st.subheader("Compatibility Analysis")
+                    st.write(response.text)
+                else:
+                    st.warning("AI returned an empty response.")
+
+            except Exception as e:
+                st.error("Compatibility analysis failed.")
+                st.caption(str(e))
+
+        else:
+            st.warning("Enter both ingredient names.")
+
 # BATCH CALCULATOR
 elif menu == "Batch Calculator":
     st.header("⚖️ Batch Calculator")
