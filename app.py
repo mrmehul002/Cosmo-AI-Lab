@@ -504,6 +504,7 @@ IMPORTANT:
 """
 
 
+                
                 with st.spinner("Developing advanced formulation..."):
                     import time
 
@@ -525,16 +526,18 @@ IMPORTANT:
                                     time.sleep(2 ** (attempt + 1))
                                 else:
                                     st.error("Gemini server is busy. Please try again later.")
+                                    st.stop()
                             else:
                                 raise
 
                     
-                                        if response is not None and response.text:
+                    if response is not None and response.text:
                         st.session_state["generated_formula"] = response.text
                         st.session_state["generated_product"] = product
                         st.session_state["generated_batch"] = batch
                         st.session_state["generated_target_ph"] = target_ph
                         st.session_state["generated_materials"] = materials
+
                         st.subheader("🧪 Generated Formulation")
                         st.markdown(response.text)
 
@@ -542,10 +545,12 @@ IMPORTANT:
                             "📥 Download Formulation",
                             response.text,
                             file_name="cosmo_advanced_formula.txt"
-                        )                                
+                        )
 
                     else:
                         st.warning("AI returned an empty response.")
+
+
 
             except Exception as e:
                 st.error("Formula generation failed.")
