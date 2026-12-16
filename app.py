@@ -22,6 +22,7 @@ from xml.sax.saxutils import escape
 
 # SUPABASE CONNECTION
 
+
 def build_formula_pdf(item, settings):
     buffer = io.BytesIO()
 
@@ -37,91 +38,152 @@ def build_formula_pdf(item, settings):
     styles = getSampleStyleSheet()
     story = []
 
+    page_width = A4[0] - 56
+
     normal = ParagraphStyle(
         "SmallText",
         parent=styles["Normal"],
+        fontName="Helvetica",
         fontSize=8,
         leading=10
     )
 
-    center = ParagraphStyle(
-        "CenterText",
+    white_center = ParagraphStyle(
+        "WhiteCenter",
         parent=normal,
+        fontName="Helvetica-Bold",
+        fontSize=15,
+        leading=18,
+        alignment=TA_CENTER,
+        textColor=colors.white
+    )
+
+    white_address = ParagraphStyle(
+        "WhiteAddress",
+        parent=normal,
+        fontSize=8,
+        alignment=TA_CENTER,
+        textColor=colors.white
+    )
+
+    cell_style = ParagraphStyle(
+        "Cell",
+        parent=normal,
+        fontSize=8,
+        leading=10
+    )
+
+    center_style = ParagraphStyle(
+        "CellCenter",
+        parent=cell_style,
         alignment=TA_CENTER
     )
 
     company = settings.get("company_name") or "COMPANY NAME"
     address = settings.get("company_address") or ""
 
-    story.append(Paragraph(
-        f"<b>{escape(company.upper())}</b>",
-        ParagraphStyle(
-            "Company",
-            parent=styles["Title"],
-            fontSize=17,
-            alignment=TA_CENTER,
-            textColor=colors.white
-        )
-    ))
+    # COMPANY HEADER
+    header_data = [[
+        Paragraph(escape(company.upper()), white_center)
+    ]]
 
-    story.append(Paragraph(
-        escape(address),
-        ParagraphStyle(
-            "Address",
-            parent=normal,
-            alignment=TA_CENTER
-        )
-    ))
+    if address:
+        header_data.append([
+            Paragraph(escape(address), white_address)
+        ])
 
-    story.append(Spacer(1, 8))
+    header_table = Table(
+        header_data,
+        colWidths=[page_width]
+    )
 
+    header_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), colors.black),
+        ("BOX", (0, 0), (-1, -1), 1, colors.black),
+        ("TOPPADDING", (0, 0), (-1, -1), 8),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+        ("LEFTPADDING", (0, 0), (-1, -1), 8),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+    ]))
+
+    story.append(header_table)
+    story.append(Spacer(1, 12))
+
+    # PRODUCT DETAILS
     product = item.get("product_name", "")
     batch = float(item.get("batch_size") or 0)
     target_ph = item.get("target_ph") or ""
+    date = str(item.get("created_at", ""))[:10]
 
-    details = [
-        ["Product Name", product, "PH", target_ph],
-        ["Batch No.", "", "Date", str(item.get("created_at", ""))[:10]]
+    details_data = [
+        [
+            Paragraph("<b>Product Name</b>", normal),
+            Paragraph(escape(str(product)), normal),
+            Paragraph("<b>pH</b>", normal),
+            Paragraph(escape(str(target_ph)), normal)
+        ],
+        [
+            Paragraph("<b>Batch No.</b>", normal),
+            "",
+            Paragraph("<b>Date</b>", normal),
+            Paragraph(escape(date), normal)
+        ]
     ]
 
     details_table = Table(
-        details,
-        colWidths=[75, 245, 45, 140]
+        details_data,
+        colWidths=[75, 225, 55, 184],
+        rowHeights=[30, 30]
     )
 
     details_table.setStyle(TableStyle([
         ("GRID", (0, 0), (-1, -1), 0.8, colors.black),
-        ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
-        ("FONTNAME", (2, 0), (2, -1), "Helvetica-Bold"),
-        ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#E8E8E8")),
+        ("BACKGROUND", (2, 0), (2, -1), colors.HexColor("#E8E8E8")),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("TOPPADDING", (0, 0), (-1, -1), 6),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ("LEFTPADDING", (0, 0), (-1, -1), 7),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 7),
     ]))
 
     story.append(details_table)
-    story.append(Spacer(1, 10))
+    story.append(Spacer(1, 12))
 
-    story.append(Paragraph(
-        "<b>FORMULATION SHEET</b>",
-        ParagraphStyle(
-            "Section",
-            parent=normal,
-            fontSize=13,
-            alignment=TA_CENTER,
-            textColor=colors.white
+    # SECTION HEADING
+    def section_heading(title):
+        heading = Table(
+            [[Paragraph(title, white_center)]],
+            colWidths=[page_width],
+            rowHeights=[27]
         )
-    ))
 
+        heading.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, -1), colors.black),
+            ("BOX", (0, 0), (-1, -1), 0.8, colors.black),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 5),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+        ]))
+
+        return heading
+
+    story.append(section_heading("FORMULATION SHEET"))
+    story.append(Spacer(1, 4))
+
+    # FORMULA DATA
     report = item.get("generated_formula") or ""
     formula_rows = []
     total_percent = 0.0
 
     for line in report.splitlines():
+
         if not line.strip().startswith("|"):
             continue
 
-        cells = [x.strip() for x in line.strip().strip("|").split("|")]
+        cells = [
+            x.strip()
+            for x in line.strip().strip("|").split("|")
+        ]
 
         if len(cells) < 6:
             continue
@@ -149,89 +211,113 @@ def build_formula_pdf(item, settings):
 
         if "q.s" not in pct.lower():
             match = re.search(r"\d+(?:\.\d+)?", pct)
+
             if match and "water" not in ingredient.lower():
                 total_percent += float(match.group())
 
     water_percent = max(0, 100 - total_percent)
 
     table_data = [[
-        "Sr. No.", "PHASE", "INGREDIENTS", "%", str(batch) + " kg"
+        "Sr. No.",
+        "PHASE",
+        "INGREDIENTS",
+        "%",
+        "QTY (KG)"
     ]]
 
+    displayed_total = 0.0
+
     for index, row in enumerate(formula_rows, 1):
+
         pct = row["pct"]
         ingredient = row["ingredient"]
 
         if "water" in ingredient.lower() and "q.s" in pct.lower():
+
             pct_value = water_percent
             pct_text = f"{pct_value:.3f}"
-            qty_text = f"{batch * pct_value / 100:.3f} kg"
+            qty_text = f"{batch * pct_value / 100:.3f}"
+
+            displayed_total += pct_value
+
         else:
+
             match = re.search(r"\d+(?:\.\d+)?", pct)
 
             if match:
                 pct_value = float(match.group())
                 pct_text = f"{pct_value:.3f}"
-                qty_text = f"{batch * pct_value / 100:.3f} kg"
+                qty_text = f"{batch * pct_value / 100:.3f}"
+
+                if "q.s" not in pct.lower():
+                    displayed_total += pct_value
             else:
                 pct_text = pct
-                qty_text = "q.s."
+                qty_text = "Q.S."
 
         table_data.append([
-            str(index),
-            row["phase"],
-            Paragraph(escape(ingredient), normal),
-            pct_text,
-            qty_text
+            Paragraph(str(index), center_style),
+            Paragraph(escape(row["phase"]), center_style),
+            Paragraph(escape(ingredient), cell_style),
+            Paragraph(pct_text, center_style),
+            Paragraph(qty_text, center_style)
         ])
+
+    table_data.append([
+        "",
+        "",
+        Paragraph("<b>TOTAL</b>", cell_style),
+        Paragraph(f"<b>{displayed_total:.3f}</b>", center_style),
+        Paragraph(f"<b>{batch:.3f}</b>", center_style)
+    ])
 
     formula_table = Table(
         table_data,
-        colWidths=[38, 48, 210, 65, 75],
+        colWidths=[42, 55, 245, 75, 122],
         repeatRows=1
     )
 
     formula_table.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#222222")),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.black),
         ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-        ("GRID", (0, 0), (-1, -1), 0.6, colors.black),
+        ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#E8E8E8")),
+        ("GRID", (0, 0), (-1, -1), 0.7, colors.black),
         ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-        ("FONTNAME", (0, 1), (-1, -1), "Helvetica"),
         ("FONTSIZE", (0, 0), (-1, -1), 8),
-        ("ALIGN", (0, 0), (1, -1), "CENTER"),
-        ("ALIGN", (3, 0), (-1, -1), "CENTER"),
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("TOPPADDING", (0, 0), (-1, -1), 5),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ("TOPPADDING", (0, 0), (-1, -1), 6),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
     ]))
 
     story.append(formula_table)
-    story.append(Spacer(1, 10))
+    story.append(Spacer(1, 12))
 
-    story.append(Paragraph(
-        "<b>PROCESS</b>",
-        ParagraphStyle(
-            "Process",
-            parent=normal,
-            fontSize=13,
-            alignment=TA_CENTER,
-            textColor=colors.white
-        )
-    ))
+    # MANUFACTURING PROCESS
+    story.append(section_heading("MANUFACTURING PROCESS"))
+    story.append(Spacer(1, 4))
 
-    process_data = [["Sr. No.", "Manufacturing Process"]]
+    process_data = [[
+        "Sr. No.",
+        "MANUFACTURING PROCESS"
+    ]]
 
     for i in range(1, 7):
-        process_data.append([str(i), ""])
+        process_data.append([
+            str(i),
+            ""
+        ])
 
     process_table = Table(
         process_data,
-        colWidths=[65, 371],
-        rowHeights=[22] + [28] * 6
+        colWidths=[55, 484],
+        rowHeights=[25] + [32] * 6
     )
 
     process_table.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#222222")),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.black),
         ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
         ("GRID", (0, 0), (-1, -1), 0.7, colors.black),
         ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
@@ -241,21 +327,44 @@ def build_formula_pdf(item, settings):
     ]))
 
     story.append(process_table)
-    story.append(Spacer(1, 8))
+    story.append(Spacer(1, 14))
 
+    # SIGNATURE SECTION
     sign_data = [
-        ["PREPARED BY", settings.get("prepared_by") or ""],
-        ["PRODUCTION BY", settings.get("production_by") or ""],
-        ["APPROVED BY", settings.get("approved_by") or ""]
+        [
+            Paragraph("<b>PREPARED BY</b>", center_style),
+            Paragraph("<b>PRODUCTION BY</b>", center_style),
+            Paragraph("<b>APPROVED BY</b>", center_style)
+        ],
+        [
+            Paragraph(
+                escape(settings.get("prepared_by") or ""),
+                center_style
+            ),
+            Paragraph(
+                escape(settings.get("production_by") or ""),
+                center_style
+            ),
+            Paragraph(
+                escape(settings.get("approved_by") or ""),
+                center_style
+            )
+        ],
+        ["", "", ""]
     ]
 
-    sign_table = Table(sign_data, colWidths=[130, 306], rowHeights=24)
+    sign_table = Table(
+        sign_data,
+        colWidths=[page_width / 3] * 3,
+        rowHeights=[25, 25, 35]
+    )
 
     sign_table.setStyle(TableStyle([
-        ("GRID", (0, 0), (-1, -1), 0.7, colors.black),
-        ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
-        ("FONTSIZE", (0, 0), (-1, -1), 9),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E8E8E8")),
+        ("GRID", (0, 0), (-1, -1), 0.8, colors.black),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
     ]))
 
     story.append(sign_table)
@@ -264,6 +373,7 @@ def build_formula_pdf(item, settings):
     buffer.seek(0)
 
     return buffer.getvalue()
+
 
 def init_supabase():
     url = st.secrets["SUPABASE_URL"]
