@@ -1357,6 +1357,14 @@ elif menu == "BMR Generator":
                 st.write("Checked By:", record["checked_by"])
                 st.write("Approved By:", record["approved_by"])
 
+                st.download_button(
+                    label="📄 Download BMR PDF",
+                    data=build_bmr_pdf(record, company_settings),
+                    file_name=f'BMR_{record["batch_number"]}.pdf',
+                    mime="application/pdf",
+                    key=f'bmr_pdf_{record["id"]}'
+                )
+
                 st.text_area(
                     "Raw Material Details",
                     value="\n".join(
