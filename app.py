@@ -507,39 +507,39 @@ elif menu == "Formula Library":
         placeholder="Search by product name..."
     )
 
-    try:
-        result = (
-            supabase.table("formula_library")
-            .select("*")
-            .eq("user_id", user_id)
-            .order("created_at", desc=True)
-            .execute()
-        )
+            try:
+            result = (
+                supabase.table("formula_library")
+                .select("*")
+                .eq("user_id", user_id)
+                .order("created_at", desc=True)
+                .execute()
+            )
 
-        saved_formulas = result.data or []
+            saved_formulas = result.data or []
 
-        if search_formula.strip():
-            saved_formulas = [
-                item for item in saved_formulas
-                if search_formula.lower()
-                in item["product_name"].lower()
-            ]
+            if search_formula.strip():
+                saved_formulas = [
+                    item for item in saved_formulas
+                    if search_formula.lower()
+                    in item["product_name"].lower()
+                ]
 
-                settings_result = (
-            supabase.table("company_settings")
-            .select("*")
-            .eq("user_id", user_id)
-            .execute()
-        )
+            settings_result = (
+                supabase.table("company_settings")
+                .select("*")
+                .eq("user_id", user_id)
+                .execute()
+            )
 
-        company_settings = (
-            settings_result.data[0]
-            if settings_result.data
-            else {}
-        )
+            company_settings = (
+                settings_result.data[0]
+                if settings_result.data
+                else {}
+            )
 
-        if not saved_formulas:
-            st.info("No saved formulas found.")
+            if not saved_formulas:
+                st.info("No saved formulas found.")
             
         for item in saved_formulas:
             with st.expander(item["product_name"]):
