@@ -506,7 +506,7 @@ elif menu == "Formula Library":
         "Search Formula",
         placeholder="Search by product name..."
     )
-        try:
+       try:
             result = (
                 supabase.table("formula_library")
                 .select("*")
