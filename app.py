@@ -1529,9 +1529,12 @@ elif menu == "BPR Generator":
                 st.write("Rejected Units:", record["rejected_units"])
                 st.write("Damaged Units:", record["damaged_units"])
                 st.write("Packaging Materials:", record["packaging_materials"])
-                st.write("Packaging Materials:")
-for material in record.get("packaging_materials") or []:
-    st.write("•", material)
+                                st.write("Packaging Materials:")
+
+                materials = record.get("packaging_materials") or []
+
+                for material in materials:
+                    st.write("•", material)
                 st.write("QC Observations:", record["qc_observations"])
                 st.write("Reconciliation:", record["reconciliation_details"])
                 st.write("Prepared By:", record["prepared_by"])
