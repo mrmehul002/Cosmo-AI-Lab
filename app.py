@@ -1381,15 +1381,164 @@ elif menu == "BMR Generator":
 
 elif menu == "BPR Generator":
     st.header("📦 Batch Packing Record")
-    st.caption("Generate Cosmetic Batch Packing Records")
+    st.caption("Cosmetic Product - Batch Packing & Reconciliation")
 
-    st.info("BPR Generator setup is ready. Packing fields will be added next.")
+    if "auth_user" not in st.session_state:
+        st.warning("Please login first.")
+        st.stop()
 
-elif menu == "BPR Generator":
-    st.header("📦 Batch Packing Record")
-    st.caption("Generate Cosmetic Batch Packing Records")
+    user_id = st.session_state.auth_user["id"]
 
-    st.info("BPR Generator setup is ready. Packing fields will be added next.")
+    with st.form("bpr_form"):
+
+        st.subheader("01. Product & Batch Details")
+
+        product_name = st.text_input("Product Name")
+        batch_number = st.text_input("Batch Number")
+        packing_date = st.date_input("Packing Date")
+
+        st.subheader("02. Packing Specifications")
+
+        pack_size = st.text_input(
+            "Pack Size",
+            placeholder="Example: 100 ml / 200 g"
+        )
+
+        total_units_planned = st.number_input(
+            "Total Units Planned",
+            min_value=0,
+            step=1
+        )
+
+        total_units_packed = st.number_input(
+            "Total Units Packed",
+            min_value=0,
+            step=1
+        )
+
+        rejected_units = st.number_input(
+            "Rejected Units",
+            min_value=0,
+            step=1
+        )
+
+        damaged_units = st.number_input(
+            "Damaged Units",
+            min_value=0,
+            step=1
+        )
+
+        st.subheader("03. Packaging Material Traceability")
+
+        packaging_materials = st.text_area(
+            "Packaging Materials",
+            placeholder="Bottle: Supplier / Lot No.\nCap: Supplier / Lot No.\nLabel: Supplier / Lot No.\nCarton: Supplier / Lot No."
+        )
+
+        st.subheader("04. Packing Process")
+
+        packing_process = st.text_area(
+            "Packing Process",
+            placeholder="Describe the packing steps..."
+        )
+
+        st.subheader("05. Quality Control")
+
+        qc_observations = st.text_area(
+            "QC Observations",
+            placeholder="Leak test, visual inspection, coding, weight checks..."
+        )
+
+        reconciliation_details = st.text_area(
+            "Reconciliation Details",
+            placeholder="Issued, used, returned and rejected packaging materials..."
+        )
+
+        st.subheader("06. Review & Authorization")
+
+        prepared_by = st.text_input("Prepared By")
+        checked_by = st.text_input("Checked By")
+        approved_by = st.text_input("Approved By")
+
+        save_bpr = st.form_submit_button("💾 Save BPR Record")
+
+    if save_bpr:
+        if not product_name.strip() or not batch_number.strip():
+            st.warning("Enter Product Name and Batch Number.")
+
+        elif total_units_packed + rejected_units + damaged_units > total_units_planned:
+            st.error("Packed + rejected + damaged units cannot exceed planned units.")
+
+        else:
+            try:
+                material_lines = [
+                    line.strip()
+                    for line in packaging_materials.splitlines()
+                    if line.strip()
+                ]
+
+                bpr_data = {
+                    "user_id": user_id,
+                    "product_name": product_name.strip(),
+                    "batch_number": batch_number.strip(),
+                    "packing_date": str(packing_date),
+                    "pack_size": pack_size.strip(),
+                    "packaging_materials": material_lines,
+                    "total_units_planned": total_units_planned,
+                    "total_units_packed": total_units_packed,
+                    "rejected_units": rejected_units,
+                    "damaged_units": damaged_units,
+                    "reconciliation_details": reconciliation_details,
+                    "packing_process": packing_process,
+                    "qc_observations": qc_observations,
+                    "prepared_by": prepared_by,
+                    "checked_by": checked_by,
+                    "approved_by": approved_by
+                }
+
+                supabase.table("bpr_records").insert(
+                    bpr_data
+                ).execute()
+
+                st.success("BPR Record saved successfully!")
+
+            except Exception as e:
+                st.error("BPR could not be saved.")
+                st.caption(str(e))
+
+    st.divider()
+    st.subheader("📚 My Saved BPR Records")
+
+    try:
+        bpr_result = (
+            supabase.table("bpr_records")
+            .select("*")
+            .eq("user_id", user_id)
+            .order("created_at", desc=True)
+            .execute()
+        )
+
+        for record in bpr_result.data or []:
+            with st.expander(
+                f'{record["product_name"]} - {record["batch_number"]}'
+            ):
+                st.write("Packing Date:", record["packing_date"])
+                st.write("Pack Size:", record["pack_size"])
+                st.write("Planned Units:", record["total_units_planned"])
+                st.write("Packed Units:", record["total_units_packed"])
+                st.write("Rejected Units:", record["rejected_units"])
+                st.write("Damaged Units:", record["damaged_units"])
+                st.write("Packaging Materials:", record["packaging_materials"])
+                st.write("Packing Process:", record["packing_process"])
+                st.write("QC Observations:", record["qc_observations"])
+                st.write("Reconciliation:", record["reconciliation_details"])
+                st.write("Prepared By:", record["prepared_by"])
+                st.write("Checked By:", record["checked_by"])
+                st.write("Approved By:", record["approved_by"])
+
+    except Exception as e:
+        st.error("Could not load BPR records.")
+        st.caption(str(e))
 
 # AI ASSISTANT
 elif menu == "AI Assistant":
