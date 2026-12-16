@@ -1313,6 +1313,24 @@ elif menu == "BMR Generator":
                 st.error("BMR could not be saved.")
                 st.code(str(e))
 
+    try:
+        settings_result = (
+            supabase.table("company_settings")
+            .select("*")
+            .eq("user_id", user_id)
+            .execute()
+        )
+
+        company_settings = (
+            settings_result.data[0]
+            if settings_result.data
+            else {}
+        )
+
+    except Exception as e:
+        company_settings = {}
+        st.warning("Company settings could not be loaded.")
+
     st.divider()
     st.subheader("📚 My Saved BMR Records")
 
