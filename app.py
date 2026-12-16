@@ -525,31 +525,22 @@ elif menu == "Formula Library":
                 in item["product_name"].lower()
             ]
 
+                settings_result = (
+            supabase.table("company_settings")
+            .select("*")
+            .eq("user_id", user_id)
+            .execute()
+        )
+
+        company_settings = (
+            settings_result.data[0]
+            if settings_result.data
+            else {}
+        )
+
         if not saved_formulas:
             st.info("No saved formulas found.")
-            settings_result = (
-                supabase.table("company_settings")
-                .select("*")
-                .eq("user_id", user_id)
-                .execute()
-            )
-
-            company_settings = (
-                settings_result.data[0]
-                if settings_result.data
-                else {}
-            )
-            settings_result = supabase.table(
-                "company_settings"
-            ).select("*").eq(
-                "user_id", user_id
-            ).execute()
-
-            company_settings = (
-                settings_result.data[0]
-                if settings_result.data
-                else {}
-            )
+            
         for item in saved_formulas:
             with st.expander(item["product_name"]):
                 st.write("Batch Size:", item["batch_size"], "kg")
