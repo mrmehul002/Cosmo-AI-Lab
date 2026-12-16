@@ -887,6 +887,7 @@ elif menu == "BMR Generator":
                     if line.strip()
                 ]
 
+                
                 bmr_data = {
                     "user_id": user_id,
                     "product_name": product_name.strip(),
@@ -901,8 +902,26 @@ elif menu == "BMR Generator":
                     "qc_observations": qc_observations,
                     "prepared_by": prepared_by,
                     "checked_by": checked_by,
-                    "approved_by": approved_by
+                    "approved_by": approved_by,
+                    "serial_number": serial_number,
+                    "document_revision": document_revision,
+                    "manufacturing_start": manufacturing_start.strip() or None,
+                    "manufacturing_end": manufacturing_end.strip() or None,
+                    "analytical_report_reference": analytical_report_reference,
+                    "actual_production_kg": actual_production_kg,
+                    "packing_particulars": [
+                        line.strip()
+                        for line in packing_particulars.splitlines()
+                        if line.strip()
+                    ],
+                    "finished_pack_release_date": finished_pack_release_date.strip() or None,
+                    "deviation_details": deviation_details
                 }
+
+                supabase.table("bmr_records").insert(
+                    bmr_data
+                ).execute()
+
 
                 supabase.table("bmr_records").insert(
                     bmr_data
