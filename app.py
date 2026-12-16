@@ -557,7 +557,20 @@ elif menu == "Formula Library":
                         disabled=True,
                         key=f"formula_report_{item['id']}"
                     )
-
+                    st.download_button(
+                        label="📄 Download Formulation PDF",
+                        data=build_formula_pdf(
+                            item,
+                            company_settings
+                        ),
+                        file_name=re.sub(
+                            r"[^a-zA-Z0-9_-]",
+                            "_",
+                            item["product_name"]
+                        ) + ".pdf",
+                        mime="application/pdf",
+                        key=f"download_pdf_{item['id']}"
+                    )
                 if st.button(
                     "🗑️ Delete Formula",
                     key=f"delete_formula_{item['id']}"
