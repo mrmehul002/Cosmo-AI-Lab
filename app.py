@@ -502,43 +502,44 @@ elif menu == "Formula Library":
     st.divider()
     st.subheader("📖 My Saved Formulas")
 
-    search_formula = st.text_input(
+        search_formula = st.text_input(
         "Search Formula",
         placeholder="Search by product name..."
     )
-             try:
-            result = (
-                supabase.table("formula_library")
-                .select("*")
-                .eq("user_id", user_id)
-                .order("created_at", desc=True)
-                .execute()
-            )
 
-            saved_formulas = result.data or []
+    try:
+        result = (
+            supabase.table("formula_library")
+            .select("*")
+            .eq("user_id", user_id)
+            .order("created_at", desc=True)
+            .execute()
+        )
 
-            if search_formula.strip():
-                saved_formulas = [
-                    item for item in saved_formulas
-                    if search_formula.lower()
-                    in item["product_name"].lower()
-                ]
+        saved_formulas = result.data or []
 
-            settings_result = (
-                supabase.table("company_settings")
-                .select("*")
-                .eq("user_id", user_id)
-                .execute()
-            )
+        if search_formula.strip():
+            saved_formulas = [
+                item for item in saved_formulas
+                if search_formula.lower()
+                in item["product_name"].lower()
+            ]
 
-            company_settings = (
-                settings_result.data[0]
-                if settings_result.data
-                else {}
-            )
+        settings_result = (
+            supabase.table("company_settings")
+            .select("*")
+            .eq("user_id", user_id)
+            .execute()
+        )
 
-            if not saved_formulas:
-                st.info("No saved formulas found.")    
+        company_settings = (
+            settings_result.data[0]
+            if settings_result.data
+            else {}
+        )
+
+        if not saved_formulas:
+            st.info("No saved formulas found.")    
         for item in saved_formulas:
             with st.expander(item["product_name"]):
                 st.write("Batch Size:", item["batch_size"], "kg")
