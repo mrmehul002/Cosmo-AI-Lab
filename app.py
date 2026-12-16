@@ -502,7 +502,7 @@ elif menu == "Formula Library":
     st.divider()
     st.subheader("📖 My Saved Formulas")
 
-        search_formula = st.text_input(
+    search_formula = st.text_input(
         "Search Formula",
         placeholder="Search by product name..."
     )
