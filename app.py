@@ -392,6 +392,386 @@ st.set_page_config(
     layout="wide"
 )
 
+def build_bmr_pdf(record, settings):
+    buffer = io.BytesIO()
+
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        rightMargin=28,
+        leftMargin=28,
+        topMargin=30,
+        bottomMargin=35
+    )
+
+    styles = getSampleStyleSheet()
+    story = []
+
+    page_width = A4[0] - 56
+
+    normal = ParagraphStyle(
+        "BMRNormal",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=8,
+        leading=11
+    )
+
+    small = ParagraphStyle(
+        "BMRSmall",
+        parent=normal,
+        fontSize=7,
+        leading=9
+    )
+
+    title_style = ParagraphStyle(
+        "BMRTitle",
+        parent=normal,
+        fontName="Helvetica-Bold",
+        fontSize=14,
+        alignment=TA_CENTER,
+        textColor=colors.white
+    )
+
+    section_style = ParagraphStyle(
+        "BMRSection",
+        parent=normal,
+        fontName="Helvetica-Bold",
+        fontSize=9,
+        textColor=colors.white
+    )
+
+    def safe(value):
+        return escape(str(value if value is not None else ""))
+
+    def section(title):
+        table = Table(
+            [[Paragraph(safe(title), section_style)]],
+            colWidths=[page_width]
+        )
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#263746")),
+            ("BOX", (0, 0), (-1, -1), 0.7, colors.black),
+            ("LEFTPADDING", (0, 0), (-1, -1), 7),
+            ("TOPPADDING", (0, 0), (-1, -1), 6),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ]))
+        story.append(table)
+        story.append(Spacer(1, 5))
+
+    company = settings.get("company_name") or "COMPANY NAME"
+    address = settings.get("company_address") or ""
+
+    header = Table(
+        [[
+            Paragraph(safe(company.upper()), title_style)
+        ], [
+            Paragraph(safe(address), ParagraphStyle(
+                "BMRAddress",
+                parent=normal,
+                alignment=TA_CENTER,
+                textColor=colors.white
+            ))
+        ], [
+            Paragraph(
+                "<b>BATCH MANUFACTURING RECORD</b>",
+                ParagraphStyle(
+                    "BMRSubtitle",
+                    parent=normal,
+                    fontName="Helvetica-Bold",
+                    alignment=TA_CENTER,
+                    textColor=colors.white,
+                    fontSize=10
+                )
+            )
+        ]],
+        colWidths=[page_width]
+    )
+
+    header.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#263746")),
+        ("BOX", (0, 0), (-1, -1), 1, colors.black),
+        ("TOPPADDING", (0, 0), (-1, -1), 7),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+    ]))
+
+    story.append(header)
+    story.append(Spacer(1, 8))
+
+    # DOCUMENT CONTROL
+
+    section("01. DOCUMENT CONTROL")
+
+    control_data = [
+        ["Document Serial No.", safe(record.get("serial_number")),
+         "Revision", safe(record.get("document_revision") or "00")],
+        ["Batch Number", safe(record.get("batch_number")),
+         "Record ID", safe(record.get("id"))]
+    ]
+
+    control_table = Table(
+        control_data,
+        colWidths=[100, 175, 70, page_width - 345]
+    )
+
+    control_table.setStyle(TableStyle([
+        ("GRID", (0, 0), (-1, -1), 0.6, colors.black),
+        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#E8EDF2")),
+        ("BACKGROUND", (2, 0), (2, -1), colors.HexColor("#E8EDF2")),
+        ("FONTNAME", (0, 0), (-1, -1), "Helvetica"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 6),
+        ("TOPPADDING", (0, 0), (-1, -1), 7),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+    ]))
+
+    story.append(control_table)
+    story.append(Spacer(1, 8))
+
+    # BATCH INFORMATION
+
+    section("02. PRODUCT & BATCH INFORMATION")
+
+    batch_data = [
+        ["Product Name", safe(record.get("product_name")),
+         "Batch Size", safe(record.get("batch_size")) + " kg"],
+        ["Manufacturing Date", safe(record.get("manufacturing_date")),
+         "Target pH", safe(record.get("target_ph"))],
+        ["Start Time", safe(record.get("manufacturing_start")),
+         "End Time", safe(record.get("manufacturing_end"))],
+        ["Actual Production", safe(record.get("actual_production_kg")) + " kg",
+         "Formula ID", safe(record.get("formula_id"))]
+    ]
+
+    batch_table = Table(
+        batch_data,
+        colWidths=[100, 175, 75, page_width - 350]
+    )
+
+    batch_table.setStyle(TableStyle([
+        ("GRID", (0, 0), (-1, -1), 0.6, colors.black),
+        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#E8EDF2")),
+        ("BACKGROUND", (2, 0), (2, -1), colors.HexColor("#E8EDF2")),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 6),
+        ("TOPPADDING", (0, 0), (-1, -1), 7),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+    ]))
+
+    story.append(batch_table)
+    story.append(Spacer(1, 8))
+
+    # RAW MATERIALS
+
+    section("03. RAW MATERIAL DISPENSING & TRACEABILITY")
+
+    materials = record.get("raw_material_details") or []
+
+    material_data = [[
+        "Sr.",
+        "Raw Material / Lot Details",
+        "Planned Qty",
+        "Actual Qty",
+        "QC / COA Ref."
+    ]]
+
+    for index, material in enumerate(materials, 1):
+        material_data.append([
+            str(index),
+            Paragraph(safe(material), small),
+            "",
+            "",
+            ""
+        ])
+
+    if len(material_data) == 1:
+        material_data.append(["", "No material details recorded", "", "", ""])
+
+    material_table = Table(
+        material_data,
+        colWidths=[30, 190, 75, 75, page_width - 370],
+        repeatRows=1
+    )
+
+    material_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#DCE4EB")),
+        ("GRID", (0, 0), (-1, -1), 0.6, colors.black),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 7),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("TOPPADDING", (0, 0), (-1, -1), 7),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+    ]))
+
+    story.append(material_table)
+    story.append(Spacer(1, 8))
+
+    # MANUFACTURING
+
+    section("04. MANUFACTURING PROCESS & EQUIPMENT")
+
+    process = record.get("manufacturing_process") or "Not recorded"
+    equipment = record.get("equipment_details") or "Not recorded"
+
+    process_table = Table([
+        [Paragraph("<b>Manufacturing Instructions / Actual Process</b>", normal)],
+        [Paragraph(safe(process).replace("\n", "<br/>"), normal)],
+        [Paragraph("<b>Equipment Used</b>", normal)],
+        [Paragraph(safe(equipment).replace("\n", "<br/>"), normal)]
+    ], colWidths=[page_width])
+
+    process_table.setStyle(TableStyle([
+        ("GRID", (0, 0), (-1, -1), 0.6, colors.black),
+        ("BACKGROUND", (0, 0), (0, 0), colors.HexColor("#E8EDF2")),
+        ("BACKGROUND", (0, 2), (0, 2), colors.HexColor("#E8EDF2")),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 7),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+        ("TOPPADDING", (0, 0), (-1, -1), 7),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+    ]))
+
+    story.append(process_table)
+    story.append(Spacer(1, 8))
+
+    # QC
+
+    section("05. IN-PROCESS QUALITY CONTROL")
+
+    qc = record.get("qc_observations") or "Not recorded"
+
+    qc_table = Table([
+        ["Test / Parameter", "Acceptance Criteria", "Actual Result", "Checked By"],
+        [
+            Paragraph(safe(qc).replace("\n", "<br/>"), small),
+            "As per approved specification",
+            "Refer to recorded QC result",
+            ""
+        ],
+        ["pH", safe(record.get("target_ph")), "", ""],
+        ["Viscosity", "As per approved specification", "", ""],
+        ["Appearance / Colour / Odour", "As per approved specification", "", ""]
+    ], colWidths=[125, 130, 130, page_width - 385], repeatRows=1)
+
+    qc_table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#DCE4EB")),
+        ("GRID", (0, 0), (-1, -1), 0.6, colors.black),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 7),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("TOPPADDING", (0, 0), (-1, -1), 7),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+    ]))
+
+    story.append(qc_table)
+    story.append(Spacer(1, 8))
+
+    # YIELD AND PACKING
+
+    section("06. PRODUCTION YIELD & PACKING")
+
+    packing = record.get("packing_particulars") or []
+
+    packing_text = "\n".join(
+        str(x) for x in packing
+    ) or "Not recorded"
+
+    yield_table = Table([
+        ["Actual Bulk Produced (kg)", safe(record.get("actual_production_kg"))],
+        ["Packing Particulars", Paragraph(safe(packing_text).replace("\n", "<br/>"), small)],
+        ["Finished Pack Release Date", safe(record.get("finished_pack_release_date"))]
+    ], colWidths=[180, page_width - 180])
+
+    yield_table.setStyle(TableStyle([
+        ("GRID", (0, 0), (-1, -1), 0.6, colors.black),
+        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#E8EDF2")),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 6),
+        ("TOPPADDING", (0, 0), (-1, -1), 7),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+    ]))
+
+    story.append(yield_table)
+    story.append(Spacer(1, 8))
+
+    # DEVIATION
+
+    section("07. DEVIATION & CORRECTIVE ACTION")
+
+    deviation = record.get("deviation_details") or "No deviation details recorded"
+
+    deviation_table = Table([
+        [Paragraph(safe(deviation).replace("\n", "<br/>"), normal)]
+    ], colWidths=[page_width])
+
+    deviation_table.setStyle(TableStyle([
+        ("GRID", (0, 0), (-1, -1), 0.6, colors.black),
+        ("LEFTPADDING", (0, 0), (-1, -1), 7),
+        ("TOPPADDING", (0, 0), (-1, -1), 10),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 10),
+    ]))
+
+    story.append(deviation_table)
+    story.append(Spacer(1, 8))
+
+    # APPROVALS
+
+    section("08. REVIEW & AUTHORIZATION")
+
+    signatures = Table([
+        ["Prepared By", "Checked By", "Approved By"],
+        [
+            safe(record.get("prepared_by")),
+            safe(record.get("checked_by")),
+            safe(record.get("approved_by"))
+        ],
+        ["Signature / Date", "Signature / Date", "Signature / Date"],
+        ["", "", ""]
+    ], colWidths=[page_width / 3] * 3, rowHeights=[25, 25, 25, 35])
+
+    signatures.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#DCE4EB")),
+        ("GRID", (0, 0), (-1, -1), 0.6, colors.black),
+        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+        ("FONTSIZE", (0, 0), (-1, -1), 8),
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+    ]))
+
+    story.append(signatures)
+    story.append(Spacer(1, 8))
+
+    story.append(Paragraph(
+        "<b>Document Note:</b> This is a generated batch record. "
+        "All entries, QC results, signatures and release decisions "
+        "must be verified and completed by authorized personnel. "
+        "Blank fields do not indicate approval.",
+        small
+    ))
+
+    def add_page_number(canvas, doc):
+        canvas.saveState()
+        canvas.setFont("Helvetica", 7)
+        canvas.drawString(28, 18, "COSMO AI LAB - Controlled BMR Record")
+        canvas.drawRightString(
+            A4[0] - 28,
+            18,
+            f"Page {doc.page}"
+        )
+        canvas.restoreState()
+
+    doc.build(
+        story,
+        onFirstPage=add_page_number,
+        onLaterPages=add_page_number
+    )
+
+    buffer.seek(0)
+    return buffer.getvalue()
+
 # USER LOGIN AND SIGNUP
 
 if "auth_user" not in st.session_state:
