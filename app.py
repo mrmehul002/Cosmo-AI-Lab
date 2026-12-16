@@ -734,6 +734,46 @@ elif menu == "BMR Generator":
             placeholder="Example: 5.5-6.0"
         )
 
+        serial_number = st.text_input("BMR Document Serial Number")
+
+        document_revision = st.text_input(
+            "Document Revision",
+            value="00"
+        )
+
+        manufacturing_start = st.text_input(
+            "Manufacturing Start (ISO format)",
+            placeholder="2026-12-16T08:00:00+05:30"
+        )
+
+        manufacturing_end = st.text_input(
+            "Manufacturing End (ISO format)",
+            placeholder="2026-12-16T12:00:00+05:30"
+        )
+
+        analytical_report_reference = st.text_input(
+            "Raw Material Analytical Report Reference"
+        )
+
+        actual_production_kg = st.number_input(
+            "Actual Bulk Production (kg)",
+            min_value=0.0,
+            value=0.0
+        )
+
+        packing_particulars = st.text_area(
+            "Packing Details",
+            placeholder="Pack size, packaging material lot number, packed quantity..."
+        )
+
+        finished_pack_release_date = st.text_input(
+            "Finished Pack Release Date (YYYY-MM-DD)"
+        )
+
+        deviation_details = st.text_area(
+            "Deviation / Corrective Action Details"
+        )
+
         st.subheader("2. Formula Selection")
 
         try:
