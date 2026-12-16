@@ -507,6 +507,8 @@ menu = st.sidebar.radio(
         "Formula Library",
         "AI Assistant",
         "Advanced Formula Generator",
+        "BMR Generator",
+        "BPR Generator",
         "Formula Validation",
         "Formula Quality Score",
         "Admin Approval Panel",
