@@ -1734,24 +1734,27 @@ elif menu == "BPR Generator":
                 st.error("BPR could not be saved.")
                 st.caption(str(e))
 
-     try:
-        settings_result = (
-            supabase.table("company_settings")
-            .select("*")
-            .eq("user_id", user_id)
-            .execute()
-        )
+     
+            try:
+                settings_result = (
+                    supabase.table("company_settings")
+                    .select("*")
+                    .eq("user_id", user_id)
+                    .execute()
+                )
 
-        company_settings = (
-            settings_result.data[0]
-            if settings_result.data
-            else {}
-        )
+                company_settings = (
+                    settings_result.data[0]
+                    if settings_result.data
+                    else {}
+                )
 
-    except Exception:
-        company_settings = {} 
-    st.divider()
-    st.subheader("📚 My Saved BPR Records")
+            except Exception:
+                company_settings = {}
+
+            st.divider()
+            st.subheader("📚 My Saved BPR Records")
+
 
     try:
         bpr_result = (
