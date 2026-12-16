@@ -698,6 +698,17 @@ elif menu == "Formula Library":
     except Exception as e:
         st.error("Could not load Formula Library.")
         st.caption(str(e))
+elif menu == "BMR Generator":
+    st.header("📋 Batch Manufacturing Record")
+    st.caption("Generate Cosmetic Manufacturing Batch Records")
+
+    st.info("BMR Generator setup is ready. Manufacturing fields will be added next.")
+
+elif menu == "BPR Generator":
+    st.header("📦 Batch Packing Record")
+    st.caption("Generate Cosmetic Batch Packing Records")
+
+    st.info("BPR Generator setup is ready. Packing fields will be added next.")
 
 # AI ASSISTANT
 elif menu == "AI Assistant":
