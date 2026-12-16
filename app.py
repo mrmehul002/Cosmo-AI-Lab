@@ -1735,7 +1735,7 @@ elif menu == "BPR Generator":
                 st.caption(str(e))
 
      
-                        company_settings = {}
+            company_settings = {}
 
             try:
                 settings_result = (
