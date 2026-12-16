@@ -772,6 +772,234 @@ def build_bmr_pdf(record, settings):
     buffer.seek(0)
     return buffer.getvalue()
 
+def build_bpr_pdf(record, settings):
+
+    buffer = io.BytesIO()
+
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        rightMargin=35,
+        leftMargin=35,
+        topMargin=35,
+        bottomMargin=35
+    )
+
+    styles = getSampleStyleSheet()
+    story = []
+
+    def cell(value):
+        value = "" if value is None else str(value)
+        return Paragraph(
+            escape(value).replace("\n", "<br/>"),
+            styles["BodyText"]
+        )
+
+    company_name = settings.get("company_name", "COSMO AI LAB")
+    company_address = settings.get("company_address", "")
+
+    story.append(Paragraph(
+        escape(company_name),
+        ParagraphStyle(
+            "CompanyTitle",
+            parent=styles["Title"],
+            alignment=TA_CENTER,
+            fontSize=16
+        )
+    ))
+
+    if company_address:
+        story.append(Paragraph(
+            escape(company_address),
+            ParagraphStyle(
+                "CompanyAddress",
+                parent=styles["Normal"],
+                alignment=TA_CENTER,
+                fontSize=9
+            )
+        ))
+
+    story.append(Spacer(1, 15))
+
+    story.append(Paragraph(
+        "BATCH PACKING RECORD (BPR)",
+        ParagraphStyle(
+            "BPRTitle",
+            parent=styles["Heading1"],
+            alignment=TA_CENTER,
+            fontSize=13
+        )
+    ))
+
+    story.append(Spacer(1, 12))
+
+    story.append(Paragraph(
+        "01. PRODUCT & BATCH INFORMATION",
+        styles["Heading2"]
+    ))
+
+    details = [
+        ["Product Name", record.get("product_name"),
+         "Batch Number", record.get("batch_number")],
+        ["Packing Date", record.get("packing_date"),
+         "Pack Size", record.get("pack_size")],
+        ["Planned Units", record.get("total_units_planned"),
+         "Packed Units", record.get("total_units_packed")],
+        ["Rejected Units", record.get("rejected_units"),
+         "Damaged Units", record.get("damaged_units")]
+    ]
+
+    detail_table = Table(
+        [[cell(x) for x in row] for row in details],
+        colWidths=[105, 157, 105, 158]
+    )
+
+    detail_table.setStyle(TableStyle([
+        ("GRID", (0, 0), (-1, -1), 0.6, colors.black),
+        ("BACKGROUND", (0, 0), (0, -1), colors.lightgrey),
+        ("BACKGROUND", (2, 0), (2, -1), colors.lightgrey),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("PADDING", (0, 0), (-1, -1), 6)
+    ]))
+
+    story.append(detail_table)
+    story.append(Spacer(1, 15))
+
+    story.append(Paragraph(
+        "02. PACKAGING MATERIAL TRACEABILITY",
+        styles["Heading2"]
+    ))
+
+    materials = record.get("packaging_materials") or []
+
+    material_data = [
+        ["Sr. No.", "Packaging Material", "Lot / Batch Reference"]
+    ]
+
+    for index, material in enumerate(materials, start=1):
+        material_data.append([
+            str(index),
+            cell(material),
+            ""
+        ])
+
+    if not materials:
+        material_data.append(["1", "No details entered", ""])
+
+    material_table = Table(
+        material_data,
+        colWidths=[55, 265, 205],
+        repeatRows=1
+    )
+
+    material_table.setStyle(TableStyle([
+        ("GRID", (0, 0), (-1, -1), 0.6, colors.black),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.lightgrey),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("PADDING", (0, 0), (-1, -1), 6)
+    ]))
+
+    story.append(material_table)
+    story.append(Spacer(1, 15))
+
+    sections = [
+        ("03. PACKING PROCESS", "packing_process"),
+        ("04. QUALITY CONTROL OBSERVATIONS", "qc_observations"),
+        ("05. PACKING RECONCILIATION", "reconciliation_details")
+    ]
+
+    for heading, field in sections:
+        story.append(Paragraph(heading, styles["Heading2"]))
+        story.append(Paragraph(
+            escape(str(record.get(field) or "Not entered")).replace(
+                "\n", "<br/>"
+            ),
+            styles["BodyText"]
+        ))
+        story.append(Spacer(1, 12))
+
+    story.append(Paragraph(
+        "06. PACKING QUANTITY SUMMARY",
+        styles["Heading2"]
+    ))
+
+    planned = record.get("total_units_planned") or 0
+    packed = record.get("total_units_packed") or 0
+    rejected = record.get("rejected_units") or 0
+    damaged = record.get("damaged_units") or 0
+    balance = planned - packed - rejected - damaged
+
+    summary_data = [
+        ["Particulars", "Quantity"],
+        ["Total Planned", str(planned)],
+        ["Total Packed", str(packed)],
+        ["Rejected", str(rejected)],
+        ["Damaged", str(damaged)],
+        ["Unaccounted / Balance", str(balance)]
+    ]
+
+    summary_table = Table(
+        summary_data,
+        colWidths=[350, 175]
+    )
+
+    summary_table.setStyle(TableStyle([
+        ("GRID", (0, 0), (-1, -1), 0.6, colors.black),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.lightgrey),
+        ("PADDING", (0, 0), (-1, -1), 7)
+    ]))
+
+    story.append(summary_table)
+    story.append(Spacer(1, 20))
+
+    story.append(Paragraph(
+        "07. REVIEW & AUTHORIZATION",
+        styles["Heading2"]
+    ))
+
+    approval_data = [
+        ["Prepared By", "Checked By", "Approved By"],
+        [
+            cell(record.get("prepared_by")),
+            cell(record.get("checked_by")),
+            cell(record.get("approved_by"))
+        ],
+        ["Signature: __________", "Signature: __________",
+         "Signature: __________"],
+        ["Date: __________", "Date: __________", "Date: __________"]
+    ]
+
+    approval_table = Table(
+        approval_data,
+        colWidths=[175, 175, 175]
+    )
+
+    approval_table.setStyle(TableStyle([
+        ("GRID", (0, 0), (-1, -1), 0.6, colors.black),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.lightgrey),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("PADDING", (0, 0), (-1, -1), 8)
+    ]))
+
+    story.append(approval_table)
+
+    story.append(Spacer(1, 20))
+
+    story.append(Paragraph(
+        "COSMO AI LAB - Batch Packing Record",
+        ParagraphStyle(
+            "FooterText",
+            parent=styles["Normal"],
+            alignment=TA_CENTER,
+            fontSize=8
+        )
+    ))
+
+    doc.build(story)
+    buffer.seek(0)
+
+    return buffer.getvalue()
+
 # USER LOGIN AND SIGNUP
 
 if "auth_user" not in st.session_state:
@@ -1506,7 +1734,23 @@ elif menu == "BPR Generator":
                 st.error("BPR could not be saved.")
                 st.caption(str(e))
 
-    
+     try:
+        settings_result = (
+            supabase.table("company_settings")
+            .select("*")
+            .eq("user_id", user_id)
+            .execute()
+        )
+
+        company_settings = (
+            settings_result.data[0]
+            if settings_result.data
+            else {}
+        )
+
+    except Exception:
+        company_settings = {} 
+  
     st.divider()
     st.subheader("📚 My Saved BPR Records")
 
@@ -1547,7 +1791,13 @@ elif menu == "BPR Generator":
                 st.write("Prepared By:", record["prepared_by"])
                 st.write("Checked By:", record["checked_by"])
                 st.write("Approved By:", record["approved_by"])
-
+                st.download_button(
+                    label="📄 Download BPR PDF",
+                    data=build_bpr_pdf(record, company_settings),
+                    file_name=f'BPR_{record["batch_number"]}.pdf',
+                    mime="application/pdf",
+                    key=f'bpr_pdf_{record["id"]}'
+                )
     except Exception as e:
         st.error("Could not load BPR records.")
         st.caption(str(e))
