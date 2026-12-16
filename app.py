@@ -506,7 +506,7 @@ elif menu == "Formula Library":
         "Search Formula",
         placeholder="Search by product name..."
     )
-       try:
+             try:
             result = (
                 supabase.table("formula_library")
                 .select("*")
@@ -538,8 +538,7 @@ elif menu == "Formula Library":
             )
 
             if not saved_formulas:
-                st.info("No saved formulas found.")
-            
+                st.info("No saved formulas found.")    
         for item in saved_formulas:
             with st.expander(item["product_name"]):
                 st.write("Batch Size:", item["batch_size"], "kg")
