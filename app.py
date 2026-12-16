@@ -1750,7 +1750,6 @@ elif menu == "BPR Generator":
 
     except Exception:
         company_settings = {} 
-  
     st.divider()
     st.subheader("📚 My Saved BPR Records")
 
