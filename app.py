@@ -1506,6 +1506,7 @@ elif menu == "BPR Generator":
                 st.error("BPR could not be saved.")
                 st.caption(str(e))
 
+    
     st.divider()
     st.subheader("📚 My Saved BPR Records")
 
@@ -1518,7 +1519,12 @@ elif menu == "BPR Generator":
             .execute()
         )
 
-        for record in bpr_result.data or []:
+        saved_bpr_records = bpr_result.data or []
+
+        if not saved_bpr_records:
+            st.info("No saved BPR records found.")
+
+        for record in saved_bpr_records:
             with st.expander(
                 f'{record["product_name"]} - {record["batch_number"]}'
             ):
@@ -1528,12 +1534,14 @@ elif menu == "BPR Generator":
                 st.write("Packed Units:", record["total_units_packed"])
                 st.write("Rejected Units:", record["rejected_units"])
                 st.write("Damaged Units:", record["damaged_units"])
-                                st.write("Packaging Materials:")
 
+                st.write("Packaging Materials:")
                 materials = record.get("packaging_materials") or []
 
                 for material in materials:
                     st.write("•", material)
+
+                st.write("Packing Process:", record["packing_process"])
                 st.write("QC Observations:", record["qc_observations"])
                 st.write("Reconciliation:", record["reconciliation_details"])
                 st.write("Prepared By:", record["prepared_by"])
@@ -1543,6 +1551,7 @@ elif menu == "BPR Generator":
     except Exception as e:
         st.error("Could not load BPR records.")
         st.caption(str(e))
+
 
 # AI ASSISTANT
 elif menu == "AI Assistant":
