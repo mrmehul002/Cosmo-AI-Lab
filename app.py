@@ -698,11 +698,227 @@ elif menu == "Formula Library":
     except Exception as e:
         st.error("Could not load Formula Library.")
         st.caption(str(e))
+
 elif menu == "BMR Generator":
     st.header("📋 Batch Manufacturing Record")
-    st.caption("Generate Cosmetic Manufacturing Batch Records")
+    st.caption("Create and Save Cosmetic Manufacturing Batch Records")
 
-    st.info("BMR Generator setup is ready. Manufacturing fields will be added next.")
+    if "auth_user" not in st.session_state:
+        st.warning("Please login first.")
+        st.stop()
+
+    user_id = st.session_state.auth_user["id"]
+
+    st.subheader("1. Product & Batch Information")
+
+    with st.form("bmr_form"):
+        product_name = st.text_input("Product Name")
+        batch_number = st.text_input("Batch Number")
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+            batch_size = st.number_input(
+                "Batch Size (kg)",
+                min_value=0.1,
+                value=10.0
+            )
+
+        with col2:
+            manufacturing_date = st.date_input(
+                "Manufacturing Date"
+            )
+
+        target_ph = st.text_input(
+            "Target pH",
+            placeholder="Example: 5.5-6.0"
+        )
+
+        st.subheader("2. Formula Selection")
+
+        try:
+            formula_result = (
+                supabase.table("formula_library")
+                .select("id, product_name, formula_text")
+                .eq("user_id", user_id)
+                .order("created_at", desc=True)
+                .execute()
+            )
+
+            formulas = formula_result.data or []
+
+        except Exception as e:
+            formulas = []
+            st.error("Could not load Formula Library.")
+            st.caption(str(e))
+
+        formula_options = {
+            "Manual Entry": None
+        }
+
+        for formula in formulas:
+            label = (
+                f'{formula["product_name"]} '
+                f'(ID: {formula["id"]})'
+            )
+            formula_options[label] = formula
+
+        selected_formula = st.selectbox(
+            "Select Saved Formula",
+            list(formula_options.keys())
+        )
+
+        selected_data = formula_options[selected_formula]
+
+        if selected_data:
+            formula_id = selected_data["id"]
+            default_formula = selected_data.get("formula_text", "")
+        else:
+            formula_id = None
+            default_formula = ""
+
+        formula_text = st.text_area(
+            "Formula Ingredients",
+            value=default_formula,
+            height=150,
+            help="Enter ingredients and percentages."
+        )
+
+        st.subheader("3. Raw Material & Manufacturing Details")
+
+        raw_material_details = st.text_area(
+            "Raw Material Details",
+            placeholder=(
+                "Example:\n"
+                "Glycerin | Lot No: G001 | Planned: 5 kg | Actual: 5 kg\n"
+                "CAPB | Lot No: C001 | Planned: 10 kg | Actual: 10 kg"
+            ),
+            height=150
+        )
+
+        manufacturing_process = st.text_area(
+            "Manufacturing Process",
+            placeholder="Enter step-by-step manufacturing process..."
+        )
+
+        equipment_details = st.text_area(
+            "Equipment Details",
+            placeholder="Example: SS Mixing Vessel, Homogenizer..."
+        )
+
+        st.subheader("4. Quality Control")
+
+        qc_observations = st.text_area(
+            "QC Observations",
+            placeholder="Appearance, colour, odour, pH, viscosity..."
+        )
+
+        st.subheader("5. Authorization")
+
+        col1, col2, col3 = st.columns(3)
+
+        with col1:
+            prepared_by = st.text_input("Prepared By")
+
+        with col2:
+            checked_by = st.text_input("Checked By")
+
+        with col3:
+            approved_by = st.text_input("Approved By")
+
+        save_bmr = st.form_submit_button(
+            "💾 Save BMR Record"
+        )
+
+    if save_bmr:
+        if not product_name.strip() or not batch_number.strip():
+            st.warning("Enter Product Name and Batch Number.")
+
+        elif not formula_text.strip():
+            st.warning("Enter Formula Ingredients.")
+
+        else:
+            try:
+                import json
+
+                material_lines = [
+                    line.strip()
+                    for line in raw_material_details.splitlines()
+                    if line.strip()
+                ]
+
+                bmr_data = {
+                    "user_id": user_id,
+                    "product_name": product_name.strip(),
+                    "batch_number": batch_number.strip(),
+                    "batch_size": batch_size,
+                    "manufacturing_date": str(manufacturing_date),
+                    "target_ph": target_ph.strip(),
+                    "formula_id": formula_id,
+                    "raw_material_details": material_lines,
+                    "manufacturing_process": manufacturing_process,
+                    "equipment_details": equipment_details,
+                    "qc_observations": qc_observations,
+                    "prepared_by": prepared_by,
+                    "checked_by": checked_by,
+                    "approved_by": approved_by
+                }
+
+                supabase.table("bmr_records").insert(
+                    bmr_data
+                ).execute()
+
+                st.success("BMR Record saved successfully!")
+
+            except Exception as e:
+                st.error("BMR could not be saved.")
+                st.code(str(e))
+
+    st.divider()
+    st.subheader("📚 My Saved BMR Records")
+
+    try:
+        bmr_result = (
+            supabase.table("bmr_records")
+            .select("*")
+            .eq("user_id", user_id)
+            .order("created_at", desc=True)
+            .execute()
+        )
+
+        for record in bmr_result.data or []:
+            with st.expander(
+                f'{record["product_name"]} - {record["batch_number"]}'
+            ):
+                st.write("Batch Size:", record["batch_size"], "kg")
+                st.write("Manufacturing Date:", record["manufacturing_date"])
+                st.write("Target pH:", record["target_ph"])
+                st.write("Manufacturing Process:", record["manufacturing_process"])
+                st.write("Equipment:", record["equipment_details"])
+                st.write("QC Observations:", record["qc_observations"])
+                st.write("Prepared By:", record["prepared_by"])
+                st.write("Checked By:", record["checked_by"])
+                st.write("Approved By:", record["approved_by"])
+
+                st.text_area(
+                    "Raw Material Details",
+                    value="\n".join(
+                        record.get("raw_material_details") or []
+                    ),
+                    disabled=True,
+                    key=f'bmr_materials_{record["id"]}'
+                )
+
+    except Exception as e:
+        st.error("Could not load BMR records.")
+        st.caption(str(e))
+
+
+elif menu == "BPR Generator":
+    st.header("📦 Batch Packing Record")
+    st.caption("Generate Cosmetic Batch Packing Records")
+
+    st.info("BPR Generator setup is ready. Packing fields will be added next.")
 
 elif menu == "BPR Generator":
     st.header("📦 Batch Packing Record")
