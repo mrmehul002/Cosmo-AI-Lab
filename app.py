@@ -1528,7 +1528,6 @@ elif menu == "BPR Generator":
                 st.write("Packed Units:", record["total_units_packed"])
                 st.write("Rejected Units:", record["rejected_units"])
                 st.write("Damaged Units:", record["damaged_units"])
-                st.write("Packaging Materials:", record["packaging_materials"])
                                 st.write("Packaging Materials:")
 
                 materials = record.get("packaging_materials") or []
