@@ -1809,6 +1809,16 @@ elif menu == "BPR Generator":
                             "returned_qty": parts[4]
                         })
 
+                accounted_units = (
+                    total_units_packed
+                    + rejected_units
+                    + damaged_units
+                )
+
+                balance_units = (
+                    total_units_planned - accounted_units
+                )
+
                 bpr_data = {
                     "user_id": user_id,
                     "product_name": product_name.strip(),
@@ -1820,6 +1830,10 @@ elif menu == "BPR Generator":
                     "total_units_packed": total_units_packed,
                     "rejected_units": rejected_units,
                     "damaged_units": damaged_units,
+
+                    "accounted_units": accounted_units,
+                    "balance_units": balance_units,
+                    "material_reconciliation": reconciliation_lines,
                     "reconciliation_details": reconciliation_details,
                     "packing_process": packing_process,
                     "qc_observations": qc_observations,
