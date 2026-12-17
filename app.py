@@ -980,6 +980,43 @@ def build_bpr_pdf(record, settings):
         ))
         story.append(Spacer(1, 12))
 
+
+    story.append(Paragraph(
+        "05. PACKING QC CHECKLIST",
+        styles["Heading2"]
+    ))
+
+    qc_records = record.get("packing_qc_checklist") or []
+
+    qc_data = [
+        ["Inspection Point", "Status", "Remarks"]
+    ]
+
+    for item in qc_records:
+        qc_data.append([
+            cell(item.get("inspection_point")),
+            cell(item.get("status")),
+            cell(item.get("remarks"))
+        ])
+
+    if not qc_records:
+        qc_data.append(["No QC details entered", "", ""])
+
+    qc_table = Table(
+        qc_data,
+        colWidths=[170, 100, 255],
+        repeatRows=1
+    )
+
+    qc_table.setStyle(TableStyle([
+        ("GRID", (0, 0), (-1, -1), 0.6, colors.black),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.lightgrey),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("PADDING", (0, 0), (-1, -1), 6)
+    ]))
+
+    story.append(qc_table)
+    story.append(Spacer(1, 15))
     
     story.append(Paragraph(
         "06. PACKING QUANTITY SUMMARY",
@@ -1774,6 +1811,39 @@ elif menu == "BPR Generator":
             placeholder="Leak test, visual inspection, coding, weight checks..."
         )
 
+        st.subheader("03B. PACKING QUALITY CONTROL CHECKLIST")
+
+        qc_items = [
+            "Appearance",
+            "Fill Quantity",
+            "Leakage Test",
+            "Label Verification",
+            "Batch Coding",
+            "Packaging Condition"
+        ]
+
+        packing_qc_checklist = []
+
+        for item in qc_items:
+            st.markdown(f"**{item}**")
+
+            qc_status = st.selectbox(
+                f"{item} Status",
+                ["Not Checked", "Pass", "Fail", "Not Applicable"],
+                key=f"bpr_qc_{item}"
+            )
+
+            qc_remark = st.text_input(
+                f"{item} Remarks",
+                key=f"bpr_qc_remark_{item}"
+            )
+
+            packing_qc_checklist.append({
+                "inspection_point": item,
+                "status": qc_status,
+                "remarks": qc_remark
+            })
+
         reconciliation_details = st.text_area(
             "Reconciliation Details",
             placeholder="Issued, used, returned and rejected packaging materials..."
@@ -1851,6 +1921,7 @@ elif menu == "BPR Generator":
                     "reconciliation_details": reconciliation_details,
                     "packing_process": packing_process,
                     "qc_observations": qc_observations,
+"packing_qc_checklist": packing_qc_checklist,
                     "prepared_by": prepared_by,
                     "checked_by": checked_by,
                     "approved_by": approved_by
