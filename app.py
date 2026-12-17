@@ -863,6 +863,7 @@ def build_bpr_pdf(record, settings):
     ]))
 
     story.append(detail_table)
+    
     story.append(Spacer(1, 15))
 
     story.append(Paragraph(
@@ -882,6 +883,67 @@ def build_bpr_pdf(record, settings):
             cell(material),
             ""
         ])
+
+    if not materials:
+        material_data.append(["1", "No details entered", ""])
+
+    material_table = Table(
+        material_data,
+        colWidths=[55, 265, 205],
+        repeatRows=1
+    )
+
+    material_table.setStyle(TableStyle([
+        ("GRID", (0, 0), (-1, -1), 0.6, colors.black),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.lightgrey),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("PADDING", (0, 0), (-1, -1), 6)
+    ]))
+
+    story.append(material_table)
+    story.append(Spacer(1, 12))
+
+    story.append(Paragraph(
+        "03. MATERIAL LOT & QUANTITY RECONCILIATION",
+        styles["Heading2"]
+    ))
+
+    reconciliation = record.get("material_reconciliation") or []
+
+    reconciliation_data = [
+        ["Material", "Lot No.", "Issued", "Used", "Returned"]
+    ]
+
+    for item in reconciliation:
+        reconciliation_data.append([
+            cell(item.get("material_name")),
+            cell(item.get("lot_number")),
+            cell(item.get("issued_qty")),
+            cell(item.get("used_qty")),
+            cell(item.get("returned_qty"))
+        ])
+
+    if not reconciliation:
+        reconciliation_data.append([
+            "No details entered", "", "", "", ""
+        ])
+
+    reconciliation_table = Table(
+        reconciliation_data,
+        colWidths=[125, 110, 75, 75, 75],
+        repeatRows=1
+    )
+
+    reconciliation_table.setStyle(TableStyle([
+        ("GRID", (0, 0), (-1, -1), 0.6, colors.black),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.lightgrey),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("PADDING", (0, 0), (-1, -1), 5)
+    ]))
+
+    story.append(reconciliation_table)
+    story.append(Spacer(1, 15))
+
 
     if not materials:
         material_data.append(["1", "No details entered", ""])
@@ -1659,8 +1721,26 @@ elif menu == "BPR Generator":
         st.subheader("03. Packaging Material Traceability")
 
         packaging_materials = st.text_area(
+                    packaging_materials = st.text_area(
             "Packaging Materials",
-            placeholder="Bottle: Supplier / Lot No.\nCap: Supplier / Lot No.\nLabel: Supplier / Lot No.\nCarton: Supplier / Lot No."
+            placeholder=(
+                "White Bottle\n"
+                "Black Pump\n"
+                "Label\n"
+                "Carton"
+            )
+
+        st.subheader("03A. Packaging Material Reconciliation")
+
+        material_reconciliation_text = st.text_area(
+            "Material-wise Lot & Quantity Details",
+            placeholder=(
+                "White Bottle | LOT-101 | 1000 | 970 | 30\n"
+                "Black Pump | LOT-102 | 1000 | 970 | 30\n"
+                "Label | LOT-103 | 1000 | 970 | 30\n"
+                "Carton | LOT-104 | 1000 | 970 | 30"
+            ),
+            help="Format: Material Name | Lot Number | Issued Qty | Used Qty | Returned Qty"
         )
 
         st.subheader("04. Packing Process")
@@ -1704,6 +1784,27 @@ elif menu == "BPR Generator":
                     for line in packaging_materials.splitlines()
                     if line.strip()
                 ]
+
+                reconciliation_lines = []
+
+                for line in material_reconciliation_text.splitlines():
+                    if line.strip():
+                        parts = [x.strip() for x in line.split("|")]
+
+                        if len(parts) != 5:
+                            st.error(
+                                "Invalid material reconciliation format. "
+                                "Use: Material | Lot | Issued | Used | Returned"
+                            )
+                            st.stop()
+
+                        reconciliation_lines.append({
+                            "material_name": parts[0],
+                            "lot_number": parts[1],
+                            "issued_qty": parts[2],
+                            "used_qty": parts[3],
+                            "returned_qty": parts[4]
+                        })
 
                 bpr_data = {
                     "user_id": user_id,
