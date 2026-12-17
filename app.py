@@ -980,6 +980,7 @@ def build_bpr_pdf(record, settings):
         ))
         story.append(Spacer(1, 12))
 
+    
     story.append(Paragraph(
         "06. PACKING QUANTITY SUMMARY",
         styles["Heading2"]
@@ -989,7 +990,16 @@ def build_bpr_pdf(record, settings):
     packed = record.get("total_units_packed") or 0
     rejected = record.get("rejected_units") or 0
     damaged = record.get("damaged_units") or 0
-    balance = planned - packed - rejected - damaged
+
+    accounted = packed + rejected + damaged
+    balance = planned - accounted
+
+    if balance == 0:
+        reconciliation_status = "COMPLETE"
+    elif balance > 0:
+        reconciliation_status = "PENDING - UNACCOUNTED UNITS"
+    else:
+        reconciliation_status = "ERROR - QUANTITY EXCEEDS PLAN"
 
     summary_data = [
         ["Particulars", "Quantity"],
@@ -997,7 +1007,9 @@ def build_bpr_pdf(record, settings):
         ["Total Packed", str(packed)],
         ["Rejected", str(rejected)],
         ["Damaged", str(damaged)],
-        ["Unaccounted / Balance", str(balance)]
+        ["Total Accounted", str(accounted)],
+        ["Unaccounted / Balance", str(balance)],
+        ["Reconciliation Status", reconciliation_status]
     ]
 
     summary_table = Table(
@@ -1008,7 +1020,8 @@ def build_bpr_pdf(record, settings):
     summary_table.setStyle(TableStyle([
         ("GRID", (0, 0), (-1, -1), 0.6, colors.black),
         ("BACKGROUND", (0, 0), (-1, 0), colors.lightgrey),
-        ("PADDING", (0, 0), (-1, -1), 7)
+        ("PADDING", (0, 0), (-1, -1), 7),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE")
     ]))
 
     story.append(summary_table)
@@ -1018,6 +1031,7 @@ def build_bpr_pdf(record, settings):
         "07. REVIEW & AUTHORIZATION",
         styles["Heading2"]
     ))
+
 
     approval_data = [
         ["Prepared By", "Checked By", "Approved By"],
