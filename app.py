@@ -1720,8 +1720,9 @@ elif menu == "BPR Generator":
 
         st.subheader("03. Packaging Material Traceability")
 
+        
+                    
         packaging_materials = st.text_area(
-                    packaging_materials = st.text_area(
             "Packaging Materials",
             placeholder=(
                 "White Bottle\n"
@@ -1729,6 +1730,7 @@ elif menu == "BPR Generator":
                 "Label\n"
                 "Carton"
             )
+        )
 
         st.subheader("03A. Packaging Material Reconciliation")
 
@@ -1742,6 +1744,7 @@ elif menu == "BPR Generator":
             ),
             help="Format: Material Name | Lot Number | Issued Qty | Used Qty | Returned Qty"
         )
+
 
         st.subheader("04. Packing Process")
 
