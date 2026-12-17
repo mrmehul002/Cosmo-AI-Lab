@@ -1735,26 +1735,26 @@ elif menu == "BPR Generator":
                 st.caption(str(e))
 
      
-            company_settings = {}
+            
+    company_settings = {}
 
-            try:
-                settings_result = (
-                    supabase.table("company_settings")
-                    .select("*")
-                    .eq("user_id", user_id)
-                    .execute()
-                )
+    try:
+        settings_result = (
+            supabase.table("company_settings")
+            .select("*")
+            .eq("user_id", user_id)
+            .execute()
+        )
 
-                if settings_result.data:
-                    company_settings = settings_result.data[0]
+        if settings_result.data:
+            company_settings = settings_result.data[0]
 
-            except Exception as e:
-                st.warning("Company settings could not be loaded.")
-                st.caption(str(e))
+    except Exception as e:
+        st.warning("Company settings could not be loaded.")
+        st.caption(str(e))
 
-            st.divider()
-            st.subheader("📚 My Saved BPR Records")
-
+    st.divider()
+    st.subheader("📚 My Saved BPR Records")
 
     try:
         bpr_result = (
@@ -1782,6 +1782,7 @@ elif menu == "BPR Generator":
                 st.write("Damaged Units:", record["damaged_units"])
 
                 st.write("Packaging Materials:")
+
                 materials = record.get("packaging_materials") or []
 
                 for material in materials:
@@ -1793,6 +1794,7 @@ elif menu == "BPR Generator":
                 st.write("Prepared By:", record["prepared_by"])
                 st.write("Checked By:", record["checked_by"])
                 st.write("Approved By:", record["approved_by"])
+
                 st.download_button(
                     label="📄 Download BPR PDF",
                     data=build_bpr_pdf(record, company_settings),
@@ -1800,9 +1802,11 @@ elif menu == "BPR Generator":
                     mime="application/pdf",
                     key=f'bpr_pdf_{record["id"]}'
                 )
+
     except Exception as e:
         st.error("Could not load BPR records.")
         st.caption(str(e))
+
 
 
 # AI ASSISTANT
