@@ -1068,11 +1068,11 @@ def build_bpr_pdf(record, settings):
     story.append(summary_table)
     story.append(Spacer(1, 20))
 
+    
     story.append(Paragraph(
         "07. REVIEW & AUTHORIZATION",
         styles["Heading2"]
     ))
-
 
     approval_data = [
         ["Prepared By", "Checked By", "Approved By"],
@@ -1085,6 +1085,42 @@ def build_bpr_pdf(record, settings):
          "Signature: __________"],
         ["Date: __________", "Date: __________", "Date: __________"]
     ]
+
+    approval_table = Table(
+        approval_data,
+        colWidths=[175, 175, 175]
+    )
+
+    approval_table.setStyle(TableStyle([
+        ("GRID", (0, 0), (-1, -1), 0.6, colors.black),
+        ("BACKGROUND", (0, 0), (-1, 0), colors.lightgrey),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("PADDING", (0, 0), (-1, -1), 8)
+    ]))
+
+    story.append(approval_table)
+    story.append(Spacer(1, 12))
+
+    story.append(Paragraph(
+        "Document Approval Status: " +
+        cell(record.get("approval_status") or "Draft"),
+        styles["BodyText"]
+    ))
+
+    story.append(Spacer(1, 8))
+
+    story.append(Paragraph(
+        "Approval / Review Remarks",
+        styles["Heading3"]
+    ))
+
+    story.append(Paragraph(
+        cell(record.get("approval_remarks") or "No remarks entered"),
+        styles["BodyText"]
+    ))
+
+    story.append(Spacer(1, 15))
+
 
     approval_table = Table(
         approval_data,
@@ -1871,6 +1907,16 @@ elif menu == "BPR Generator":
         checked_by = st.text_input("Checked By")
         approved_by = st.text_input("Approved By")
 
+        approval_status = st.selectbox(
+            "Document Approval Status",
+            ["Draft", "Under Review", "Approved", "Rejected"]
+        )
+
+        approval_remarks = st.text_area(
+            "Approval / Review Remarks",
+            placeholder="Enter review comments, corrections or approval remarks..."
+        )
+
         save_bpr = st.form_submit_button("💾 Save BPR Record")
 
     if save_bpr:
@@ -1940,10 +1986,14 @@ elif menu == "BPR Generator":
                     "packing_process": packing_process,
                     "qc_observations": qc_observations,
 "packing_qc_checklist": packing_qc_checklist,
+                    
                     "prepared_by": prepared_by,
                     "checked_by": checked_by,
-                    "approved_by": approved_by
+                    "approved_by": approved_by,
+                    "approval_status": approval_status,
+                    "approval_remarks": approval_remarks
                 }
+
 
                 supabase.table("bpr_records").insert(
                     bpr_data
