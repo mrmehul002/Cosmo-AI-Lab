@@ -1116,10 +1116,12 @@ def build_bpr_pdf(record, settings):
         styles["Heading3"]
     ))
 
+    
     story.append(Paragraph(
-        cell(record.get("approval_remarks") or "No remarks entered"),
+        escape(str(record.get("approval_remarks") or "No remarks entered")),
         styles["BodyText"]
     ))
+
 
     story.append(Spacer(1, 15))
 
