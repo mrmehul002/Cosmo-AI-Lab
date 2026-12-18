@@ -831,14 +831,17 @@ def build_bpr_pdf(record, settings):
         )
     ))
 
+    
     story.append(Spacer(1, 12))
 
     story.append(Paragraph(
-        "01. PRODUCT & BATCH INFORMATION",
+        "01. DOCUMENT CONTROL & PRODUCT INFORMATION",
         styles["Heading2"]
     ))
 
     details = [
+        ["Document Serial No.", record.get("serial_number"),
+         "Revision No.", record.get("document_revision") or "00"],
         ["Product Name", record.get("product_name"),
          "Batch Number", record.get("batch_number")],
         ["Packing Date", record.get("packing_date"),
@@ -863,8 +866,9 @@ def build_bpr_pdf(record, settings):
     ]))
 
     story.append(detail_table)
-    
+
     story.append(Spacer(1, 15))
+
 
     story.append(Paragraph(
         "02. PACKAGING MATERIAL TRACEABILITY",
@@ -1734,9 +1738,21 @@ elif menu == "BPR Generator":
 
         st.subheader("01. Product & Batch Details")
 
+        
+        serial_number = st.text_input(
+            "BPR Document Serial Number",
+            placeholder="Example: BPR-2026-001"
+        )
+
+        document_revision = st.text_input(
+            "Document Revision",
+            value="00"
+        )
+
         product_name = st.text_input("Product Name")
         batch_number = st.text_input("Batch Number")
         packing_date = st.date_input("Packing Date")
+
 
         st.subheader("02. Packing Specifications")
 
@@ -1907,6 +1923,8 @@ elif menu == "BPR Generator":
                     "user_id": user_id,
                     "product_name": product_name.strip(),
                     "batch_number": batch_number.strip(),
+                    "serial_number": serial_number.strip(),
+                    "document_revision": document_revision.strip(),
                     "packing_date": str(packing_date),
                     "pack_size": pack_size.strip(),
                     "packaging_materials": material_lines,
