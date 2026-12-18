@@ -1101,11 +1101,13 @@ def build_bpr_pdf(record, settings):
     story.append(approval_table)
     story.append(Spacer(1, 12))
 
+    
     story.append(Paragraph(
         "Document Approval Status: " +
-        cell(record.get("approval_status") or "Draft"),
+        escape(str(record.get("approval_status") or "Draft")),
         styles["BodyText"]
     ))
+
 
     story.append(Spacer(1, 8))
 
