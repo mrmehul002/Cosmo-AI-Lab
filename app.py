@@ -1178,6 +1178,7 @@ if st.session_state.auth_user is None:
         )
 
   
+        
         if st.button("Login"):
             try:
                 result = supabase.auth.sign_in_with_password({
@@ -1185,17 +1186,50 @@ if st.session_state.auth_user is None:
                     "password": password
                 })
 
+                user_id = result.user.id
+                user_email = result.user.email
+
+                user_metadata = result.user.user_metadata or {}
+                company_name = user_metadata.get("company_name", "")
+
+                company_result = (
+                    supabase.table("companies")
+                    .select("id, company_name")
+                    .eq("owner_user_id", user_id)
+                    .execute()
+                )
+
+                company_data = company_result.data
+
+                if not company_data and company_name:
+                    new_company = (
+                        supabase.table("companies")
+                        .insert({
+                            "company_name": company_name,
+                            "owner_user_id": user_id
+                        })
+                        .execute()
+                    )
+                    company_data = new_company.data
+
+                company_id = (
+                    company_data[0]["id"]
+                    if company_data else None
+                )
+
                 st.session_state.auth_user = {
-                    "id": result.user.id,
-                    "email": result.user.email
+                    "id": user_id,
+                    "email": user_email,
+                    "company_id": company_id
                 }
 
                 st.success("Login successful!")
                 st.rerun()
 
             except Exception as e:
-                st.error("Login failed. Check email and password.")
+                st.error("Login failed.")
                 st.caption(str(e))
+
 
         if st.button("Forgot Password"):
             try:
@@ -1216,8 +1250,18 @@ if st.session_state.auth_user is None:
                 st.error("Login failed. Check email and password.")
                 st.caption(str(e))
 
+    
     with signup_tab:
-        new_email = st.text_input("Your Email", key="signup_email")
+        company_name = st.text_input(
+            "Company Name",
+            key="signup_company"
+        )
+
+        new_email = st.text_input(
+            "Your Email",
+            key="signup_email"
+        )
+
         new_password = st.text_input(
             "Create Password",
             type="password",
@@ -1225,22 +1269,35 @@ if st.session_state.auth_user is None:
         )
 
         if st.button("Create Account"):
-            try:
-                result = supabase.auth.sign_up({
-                    "email": new_email,
-                    "password": new_password
-                })
+            if not company_name.strip():
+                st.warning("Please enter your Company Name.")
 
-                st.success(
-                    "Account created! Please verify your email "
-                    "before logging in."
-                )
+            elif not new_email.strip() or not new_password:
+                st.warning("Please enter Email and Password.")
 
-            except Exception as e:
-                st.error("Signup failed.")
-                st.caption(str(e))
+            else:
+                try:
+                    result = supabase.auth.sign_up({
+                        "email": new_email.strip(),
+                        "password": new_password,
+                        "options": {
+                            "data": {
+                                "company_name": company_name.strip()
+                            }
+                        }
+                    })
+
+                    st.success(
+                        "Account created! Please verify your email "
+                        "before logging in."
+                    )
+
+                except Exception as e:
+                    st.error("Signup failed.")
+                    st.caption(str(e))
 
     st.stop()
+
 
 
 # CHECK ADMIN STATUS
