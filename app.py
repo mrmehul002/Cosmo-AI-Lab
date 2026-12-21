@@ -1189,60 +1189,45 @@ if st.session_state.auth_user is None:
                 })
 
                 user_id = result.user.id
-                user_email = result.user.email
+user_email = result.user.email
 
-                user_metadata = result.user.user_metadata or {}
-                company_name = user_metadata.get("company_name") or "COSMO AI LAB"
+# FIND COMPANY MEMBERSHIP
+member_result = (
+    supabase.table("company_members")
+    .select("company_id, role")
+    .eq("user_id", user_id)
+    .execute()
+)
 
-                company_result = (
-                    supabase.table("companies")
-                    .select("id, company_name")
-                    .eq("owner_user_id", user_id)
-                    .execute()
-                )
+if member_result.data:
+    company_id = member_result.data[0]["company_id"]
+    company_role = member_result.data[0]["role"]
 
-                company_data = company_result.data
+else:
+    # CHECK IF USER IS COMPANY OWNER
+    company_result = (
+        supabase.table("companies")
+        .select("id")
+        .eq("owner_user_id", user_id)
+        .execute()
+    )
 
-                if not company_data:
-                    new_company = (
-                        supabase.table("companies")
-                        .insert({
-                            "company_name": company_name,
-                            "owner_user_id": user_id
-                        })
-                        .execute()
-                    )
-                    company_data = new_company.data
+    if company_result.data:
+        company_id = company_result.data[0]["id"]
+        company_role = "No Role"
+    else:
+        company_id = None
+        company_role = "No Role"
 
-                
-                company_id = (
-                    company_data[0]["id"]
-                    if company_data else None
-                )
+st.session_state.auth_user = {
+    "id": user_id,
+    "email": user_email,
+    "company_id": company_id,
+    "role": company_role
+}
 
-                member_result = (
-                    supabase.table("company_members")
-                    .select("role")
-                    .eq("company_id", company_id)
-                    .eq("user_id", user_id)
-                    .execute()
-                ) if company_id else None
-
-                company_role = (
-                    member_result.data[0]["role"]
-                    if member_result and member_result.data
-                    else "No Role"
-                )
-
-                st.session_state.auth_user = {
-                    "id": user_id,
-                    "email": user_email,
-                    "company_id": company_id,
-                    "role": company_role
-                }
-
-                st.success("Login successful!")
-                st.rerun()
+st.success("Login successful!")
+st.rerun()
 
 
             except Exception as e:
