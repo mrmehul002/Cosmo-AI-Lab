@@ -1217,11 +1217,24 @@ if st.session_state.auth_user is None:
                     company_data[0]["id"]
                     if company_data else None
                 )
+                member_result = (
+                    supabase.table("company_members")
+                    .select("role")
+                    .eq("company_id", company_id)
+                    .eq("user_id", user_id)
+                    .execute()
+                ) if company_id else None
 
-                st.session_state.auth_user = {
+                company_role = (
+                    member_result.data[0]["role"]
+                    if member_result and member_result.data
+                    else "No Role"
+                )
+                                st.session_state.auth_user = {
                     "id": user_id,
                     "email": user_email,
-                    "company_id": company_id
+                    "company_id": company_id,
+                    "role": company_role
                 }
 
                 st.success("Login successful!")
@@ -1258,7 +1271,13 @@ except Exception:
 st.sidebar.write(
     "Logged in: " + st.session_state.auth_user["email"]
 )
+st.sidebar.success(
+    "Company: COSMO AI LAB"
+)
 
+st.sidebar.info(
+    "Role: " + st.session_state.auth_user.get("role", "No Role")
+)
 if is_admin:
     st.sidebar.success("Admin Account")
 
