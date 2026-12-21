@@ -1296,6 +1296,7 @@ st.caption("Cosmetic Research & Development Platform")
 
 all_modules = [
     "Dashboard",
+    "Team Management",
     "Formula Library",
     "AI Assistant",
     "Advanced Formula Generator",
