@@ -1160,8 +1160,50 @@ def build_bpr_pdf(record, settings):
 
 # USER LOGIN AND SIGNUP
 
+
 if "auth_user" not in st.session_state:
     st.session_state.auth_user = None
+
+# PASSWORD RECOVERY SCREEN
+if st.session_state.get("password_recovery_mode"):
+
+    st.title("🔐 Set New Password")
+    st.write("Create a new password.")
+
+    new_password = st.text_input(
+        "New Password",
+        type="password",
+        key="recovery_new_password"
+    )
+
+    confirm_password = st.text_input(
+        "Confirm New Password",
+        type="password",
+        key="recovery_confirm_password"
+    )
+
+    if st.button("Update Password"):
+
+        if len(new_password) < 8:
+            st.warning("Password must be at least 8 characters.")
+
+        elif new_password != confirm_password:
+            st.error("Passwords do not match.")
+
+        else:
+            try:
+                supabase.auth.update_user({
+                    "password": new_password
+                })
+                st.session_state.password_recovery_mode = False
+                st.success("Password updated successfully!")
+                st.rerun()
+
+            except Exception as e:
+                st.error("Password update failed.")
+                st.caption(str(e))
+
+    st.stop()
 
 if st.session_state.auth_user is None:
 
