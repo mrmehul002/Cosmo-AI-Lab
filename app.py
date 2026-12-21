@@ -7,7 +7,7 @@ import re
 from google import genai
 from google.genai import types
 from supabase import create_client
-from streamlit_js_eval import get_page_location
+from streamlit_js_eval import streamlit_js_eval
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
@@ -1165,6 +1165,14 @@ def build_bpr_pdf(record, settings):
 
 if "auth_user" not in st.session_state:
     st.session_state.auth_user = None
+
+current_url = streamlit_js_eval(
+    js_expressions="window.parent.location.href",
+    key="parent_url_check"
+)
+
+if current_url:
+    st.write("Parent URL received:", current_url.split("#")[0])
 
 # PASSWORD RECOVERY SCREEN
 if st.session_state.get("password_recovery_mode"):
