@@ -1181,6 +1181,7 @@ if st.session_state.auth_user is None:
   
         
         
+        
         if st.button("Login"):
             try:
                 result = supabase.auth.sign_in_with_password({
@@ -1189,50 +1190,50 @@ if st.session_state.auth_user is None:
                 })
 
                 user_id = result.user.id
-user_email = result.user.email
+                user_email = result.user.email
 
-# FIND COMPANY MEMBERSHIP
-member_result = (
-    supabase.table("company_members")
-    .select("company_id, role")
-    .eq("user_id", user_id)
-    .execute()
-)
+                # FIND COMPANY MEMBERSHIP
+                member_result = (
+                    supabase.table("company_members")
+                    .select("company_id, role")
+                    .eq("user_id", user_id)
+                    .execute()
+                )
 
-if member_result.data:
-    company_id = member_result.data[0]["company_id"]
-    company_role = member_result.data[0]["role"]
+                if member_result.data:
+                    company_id = member_result.data[0]["company_id"]
+                    company_role = member_result.data[0]["role"]
 
-else:
-    # CHECK IF USER IS COMPANY OWNER
-    company_result = (
-        supabase.table("companies")
-        .select("id")
-        .eq("owner_user_id", user_id)
-        .execute()
-    )
+                else:
+                    # CHECK IF USER IS COMPANY OWNER
+                    company_result = (
+                        supabase.table("companies")
+                        .select("id")
+                        .eq("owner_user_id", user_id)
+                        .execute()
+                    )
 
-    if company_result.data:
-        company_id = company_result.data[0]["id"]
-        company_role = "No Role"
-    else:
-        company_id = None
-        company_role = "No Role"
+                    if company_result.data:
+                        company_id = company_result.data[0]["id"]
+                        company_role = "No Role"
+                    else:
+                        company_id = None
+                        company_role = "No Role"
 
-st.session_state.auth_user = {
-    "id": user_id,
-    "email": user_email,
-    "company_id": company_id,
-    "role": company_role
-}
+                st.session_state.auth_user = {
+                    "id": user_id,
+                    "email": user_email,
+                    "company_id": company_id,
+                    "role": company_role
+                }
 
-st.success("Login successful!")
-st.rerun()
-
+                st.success("Login successful!")
+                st.rerun()
 
             except Exception as e:
                 st.error("Login failed.")
                 st.caption(str(e))
+
 
         if st.button("Forgot Password"):
             try:
