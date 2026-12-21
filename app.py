@@ -1166,9 +1166,6 @@ def build_bpr_pdf(record, settings):
 if "auth_user" not in st.session_state:
     st.session_state.auth_user = None
 
-page_location = get_page_location()
-st.write("Page location:", page_location)
-
 # PASSWORD RECOVERY SCREEN
 if st.session_state.get("password_recovery_mode"):
 
