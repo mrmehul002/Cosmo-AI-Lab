@@ -1399,6 +1399,51 @@ elif menu == "Team Management":
         st.error("Company workspace not found.")
         st.stop()
 
+    st.subheader("➕ Invite New Employee")
+
+    employee_email = st.text_input(
+        "Employee Email",
+        placeholder="employee@example.com",
+        key="employee_invite_email"
+    )
+
+    employee_role = st.selectbox(
+        "Assign Role",
+        ["Admin", "R&D", "Production", "QA/QC"],
+        key="employee_invite_role"
+    )
+
+    if st.button("📨 Send Employee Invitation"):
+        if not employee_email.strip():
+            st.warning("Please enter employee email.")
+
+        else:
+            try:
+                response = supabase.functions.invoke(
+                    "swift-service",
+                    invoke_options={
+                        "body": {
+                            "company_id": company_id,
+                            "email": employee_email.strip(),
+                            "role": employee_role
+                        }
+                    }
+                )
+
+                result_data = response.json()
+
+                if result_data.get("success"):
+                    st.success("Employee invitation sent successfully!")
+                    st.rerun()
+                else:
+                    st.error(
+                        result_data.get("error", "Invitation failed.")
+                    )
+
+            except Exception as e:
+                st.error("Employee invitation failed.")
+                st.caption(str(e))
+
     st.subheader("🏢 Company Team")
 
     try:
