@@ -1,5 +1,6 @@
 import streamlit as st
 import io
+import json
 import re
 
 from google import genai
@@ -1430,7 +1431,7 @@ elif menu == "Team Management":
                     }
                 )
 
-                result_data = response.json()
+                result_data = json.loads(response.decode("utf-8"))
 
                 if result_data.get("success"):
                     st.success("Employee invitation sent successfully!")
