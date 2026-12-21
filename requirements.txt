@@ -3,3 +3,4 @@ streamlit
 google-genai
 supabase
 reportlab
+streamlit-js-eval
