@@ -1384,6 +1384,46 @@ if menu == "Dashboard":
     st.write("• SOP Generator")
     st.write("• COA Generator")
 
+elif menu == "Team Management":
+    st.header("👥 Team Management")
+    st.caption("Manage your COSMO AI LAB company team")
+
+    if st.session_state.auth_user.get("role") != "Owner":
+        st.error("Only Company Owner can manage team members.")
+        st.stop()
+
+    user_id = st.session_state.auth_user["id"]
+    company_id = st.session_state.auth_user.get("company_id")
+
+    if not company_id:
+        st.error("Company workspace not found.")
+        st.stop()
+
+    st.subheader("🏢 Company Team")
+
+    try:
+        team_result = (
+            supabase.table("company_members")
+            .select("user_id, role, created_at")
+            .eq("company_id", company_id)
+            .execute()
+        )
+
+        team_members = team_result.data or []
+
+        st.metric("Total Team Members", len(team_members))
+
+        for member in team_members:
+            with st.expander(
+                f"{member['role']} — {member['user_id']}"
+            ):
+                st.write("User ID:", member["user_id"])
+                st.write("Role:", member["role"])
+
+    except Exception as e:
+        st.error("Could not load team members.")
+        st.caption(str(e))
+
 elif menu == "Formula Library":
     st.header("📚 Formula Library")
     st.caption("Save, Search and Manage Your Cosmetic Formulations")
