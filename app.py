@@ -1179,6 +1179,7 @@ if st.session_state.auth_user is None:
 
   
         
+        
         if st.button("Login"):
             try:
                 result = supabase.auth.sign_in_with_password({
@@ -1189,7 +1190,7 @@ if st.session_state.auth_user is None:
                 user_id = result.user.id
                 user_email = result.user.email
 
-                                user_metadata = result.user.user_metadata or {}
+                user_metadata = result.user.user_metadata or {}
                 company_name = user_metadata.get("company_name") or "COSMO AI LAB"
 
                 company_result = (
@@ -1201,7 +1202,7 @@ if st.session_state.auth_user is None:
 
                 company_data = company_result.data
 
-                if not company_data and company_name:
+                if not company_data:
                     new_company = (
                         supabase.table("companies")
                         .insert({
@@ -1230,7 +1231,6 @@ if st.session_state.auth_user is None:
                 st.error("Login failed.")
                 st.caption(str(e))
 
-
         if st.button("Forgot Password"):
             try:
                 reset_email = st.session_state.get("login_email", "").strip()
@@ -1246,59 +1246,7 @@ if st.session_state.auth_user is None:
                 st.caption(str(e))
 
 
-            except Exception as e:
-                st.error("Login failed. Check email and password.")
-                st.caption(str(e))
-
-    
-    with signup_tab:
-        company_name = st.text_input(
-            "Company Name",
-            key="signup_company"
-        )
-
-        new_email = st.text_input(
-            "Your Email",
-            key="signup_email"
-        )
-
-        new_password = st.text_input(
-            "Create Password",
-            type="password",
-            key="signup_password"
-        )
-
-        if st.button("Create Account"):
-            if not company_name.strip():
-                st.warning("Please enter your Company Name.")
-
-            elif not new_email.strip() or not new_password:
-                st.warning("Please enter Email and Password.")
-
-            else:
-                try:
-                    result = supabase.auth.sign_up({
-                        "email": new_email.strip(),
-                        "password": new_password,
-                        "options": {
-                            "data": {
-                                "company_name": company_name.strip()
-                            }
-                        }
-                    })
-
-                    st.success(
-                        "Account created! Please verify your email "
-                        "before logging in."
-                    )
-
-                except Exception as e:
-                    st.error("Signup failed.")
-                    st.caption(str(e))
-
     st.stop()
-
-
 
 # CHECK ADMIN STATUS
 try:
