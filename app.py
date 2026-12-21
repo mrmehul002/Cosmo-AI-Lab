@@ -1166,13 +1166,15 @@ def build_bpr_pdf(record, settings):
 if "auth_user" not in st.session_state:
     st.session_state.auth_user = None
 
-current_url = streamlit_js_eval(
-    js_expressions="window.parent.location.href",
-    key="parent_url_check"
+# DETECT SUPABASE RECOVERY TOKEN
+
+recovery_hash = streamlit_js_eval(
+    js_expressions="window.parent.location.hash",
+    key="recovery_hash_reader"
 )
 
-if current_url:
-    st.write("Parent URL received:", current_url.split("#")[0])
+if recovery_hash and "type=recovery" in recovery_hash:
+    st.session_state.password_recovery_mode = True
 
 # PASSWORD RECOVERY SCREEN
 if st.session_state.get("password_recovery_mode"):
