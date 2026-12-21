@@ -1213,10 +1213,12 @@ if st.session_state.auth_user is None:
                     )
                     company_data = new_company.data
 
+                
                 company_id = (
                     company_data[0]["id"]
                     if company_data else None
                 )
+
                 member_result = (
                     supabase.table("company_members")
                     .select("role")
@@ -1230,7 +1232,8 @@ if st.session_state.auth_user is None:
                     if member_result and member_result.data
                     else "No Role"
                 )
-                                st.session_state.auth_user = {
+
+                st.session_state.auth_user = {
                     "id": user_id,
                     "email": user_email,
                     "company_id": company_id,
@@ -1239,6 +1242,7 @@ if st.session_state.auth_user is None:
 
                 st.success("Login successful!")
                 st.rerun()
+
 
             except Exception as e:
                 st.error("Login failed.")
