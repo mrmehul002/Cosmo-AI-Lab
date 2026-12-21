@@ -7,6 +7,7 @@ import re
 from google import genai
 from google.genai import types
 from supabase import create_client
+from streamlit_js_eval import get_page_location
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
