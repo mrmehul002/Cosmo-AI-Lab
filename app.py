@@ -1164,18 +1164,40 @@ def build_bpr_pdf(record, settings):
 # USER LOGIN AND SIGNUP
 
 
+
 if "auth_user" not in st.session_state:
     st.session_state.auth_user = None
 
-# DETECT SUPABASE RECOVERY TOKEN
-
+# DETECT AND PROCESS PASSWORD RECOVERY
 recovery_hash = streamlit_js_eval(
     js_expressions="window.parent.location.hash",
     key="recovery_hash_reader"
 )
 
-if recovery_hash and "type=recovery" in recovery_hash:
-    st.session_state.password_recovery_mode = True
+if isinstance(recovery_hash, str) and "type=recovery" in recovery_hash:
+
+    from urllib.parse import parse_qs
+
+    token_data = parse_qs(recovery_hash.lstrip("#"))
+
+    access_token = token_data.get("access_token", [None])[0]
+    refresh_token = token_data.get("refresh_token", [None])[0]
+
+    if access_token and refresh_token:
+        try:
+            supabase.auth.set_session(
+                access_token,
+                refresh_token
+            )
+            st.session_state.password_recovery_mode = True
+
+        except Exception:
+            st.error("Recovery link is invalid or expired.")
+            st.session_state.password_recovery_mode = False
+    else:
+        st.error("Recovery token is missing.")
+        st.session_state.password_recovery_mode = False
+
 
 # PASSWORD RECOVERY SCREEN
 if st.session_state.get("password_recovery_mode"):
@@ -1204,17 +1226,24 @@ if st.session_state.get("password_recovery_mode"):
             st.error("Passwords do not match.")
 
         else:
+            
             try:
                 supabase.auth.update_user({
                     "password": new_password
                 })
+
+                supabase.auth.sign_out()
+
                 st.session_state.password_recovery_mode = False
-                st.success("Password updated successfully!")
+                st.session_state.auth_user = None
+
+                st.success("Password updated successfully! Please login.")
                 st.rerun()
 
             except Exception as e:
                 st.error("Password update failed.")
                 st.caption(str(e))
+
 
     st.stop()
 
