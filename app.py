@@ -1190,7 +1190,7 @@ if st.session_state.auth_user is None:
                 user_email = result.user.email
 
                 user_metadata = result.user.user_metadata or {}
-                company_name = user_metadata.get("company_name", "")
+company_name = user_metadata.get("company_name") or "COSMO AI LAB"
 
                 company_result = (
                     supabase.table("companies")
