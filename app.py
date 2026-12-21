@@ -8,6 +8,7 @@ from google import genai
 from google.genai import types
 from supabase import create_client
 from streamlit_js_eval import streamlit_js_eval
+from urllib.parse import parse_qs
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
