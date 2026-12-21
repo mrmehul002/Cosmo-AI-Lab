@@ -1293,27 +1293,67 @@ if st.sidebar.button("Logout"):
 st.title("🧪 COSMO AI LAB")
 st.caption("Cosmetic Research & Development Platform")
 
+
+all_modules = [
+    "Dashboard",
+    "Formula Library",
+    "AI Assistant",
+    "Advanced Formula Generator",
+    "BMR Generator",
+    "BPR Generator",
+    "Formula Validation",
+    "Formula Quality Score",
+    "Admin Approval Panel",
+    "Ingredient Database",
+    "Ingredient Compatibility Checker",
+    "Batch Calculator",
+    "Formula Builder",
+    "SOP Generator",
+    "COA Generator",
+    "Company Settings",
+]
+
+user_role = st.session_state.auth_user.get("role", "No Role")
+
+if user_role == "Owner":
+    allowed_modules = all_modules
+
+else:
+    try:
+        permission_result = (
+            supabase.table("role_permissions")
+            .select("module_name")
+            .eq("role", user_role)
+            .eq("can_view", True)
+            .execute()
+        )
+
+        permitted_names = [
+            item["module_name"]
+            for item in permission_result.data or []
+        ]
+
+        allowed_modules = [
+            module
+            for module in all_modules
+            if module in permitted_names
+            or "All" in permitted_names
+        ]
+
+    except Exception as e:
+        st.error("Could not load module permissions.")
+        st.caption(str(e))
+        st.stop()
+
+if not allowed_modules:
+    st.warning("No modules assigned to your role.")
+    st.stop()
+
 menu = st.sidebar.radio(
     "Select Module",
-    [
-        "Dashboard",
-        "Formula Library",
-        "AI Assistant",
-        "Advanced Formula Generator",
-        "BMR Generator",
-        "BPR Generator",
-        "Formula Validation",
-        "Formula Quality Score",
-        "Admin Approval Panel",
-        "Ingredient Database",
-        "Ingredient Compatibility Checker",
-        "Batch Calculator",
-        "Formula Builder",
-        "SOP Generator",
-        "COA Generator",
-        "Company Settings",
-    ]
+    allowed_modules
 )
+
 
 if "ingredients" not in st.session_state:
     st.session_state.ingredients = [
