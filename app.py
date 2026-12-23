@@ -1170,7 +1170,7 @@ if "auth_user" not in st.session_state:
 
 # DETECT AND PROCESS PASSWORD RECOVERY
 recovery_hash = streamlit_js_eval(
-    js_expressions="window.parent.location.hash",
+    js_expressions="window.top.location.hash",
     key="recovery_hash_reader"
 )
 
