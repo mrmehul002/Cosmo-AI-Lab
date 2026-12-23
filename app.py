@@ -1168,28 +1168,45 @@ def build_bpr_pdf(record, settings):
 if "auth_user" not in st.session_state:
     st.session_state.auth_user = None
 
-# DETECT AND PROCESS PASSWORD RECOVERY
+
+# DETECT PASSWORD RECOVERY AND INVITATION
+
 recovery_hash = streamlit_js_eval(
     js_expressions="window.top.location.hash",
-    key="recovery_hash_reader"
+    key="auth_hash_reader"
 )
 
-if isinstance(recovery_hash, str) and "type=recovery" in recovery_hash:
+if isinstance(recovery_hash, str):
 
     from urllib.parse import parse_qs
 
     token_data = parse_qs(recovery_hash.lstrip("#"))
 
+    auth_type = token_data.get("type", [None])[0]
     access_token = token_data.get("access_token", [None])[0]
     refresh_token = token_data.get("refresh_token", [None])[0]
 
-    if access_token and refresh_token:
-        try:
-            supabase.auth.set_session(
-                access_token,
-                refresh_token
-            )
-            st.session_state.password_recovery_mode = True
+    if auth_type in ["recovery", "invite"]:
+
+        if access_token and refresh_token:
+            try:
+                supabase.auth.set_session(
+                    access_token,
+                    refresh_token
+                )
+
+                st.session_state.password_recovery_mode = True
+                st.session_state.invitation_mode = (
+                    auth_type == "invite"
+                )
+
+            except Exception:
+                st.session_state.password_recovery_mode = False
+                st.session_state.invitation_mode = False
+                st.error("Invitation or recovery link is invalid or expired.")
+        else:
+            st.error("Authentication tokens are missing.")
+
 
         except Exception:
             st.error("Recovery link is invalid or expired.")
