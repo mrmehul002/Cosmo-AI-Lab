@@ -1209,9 +1209,7 @@ if isinstance(recovery_hash, str):
 
         else:
             st.error("Authentication tokens are missing.")
-
-
-
+            
         except Exception:
             st.error("Recovery link is invalid or expired.")
             st.session_state.password_recovery_mode = False
