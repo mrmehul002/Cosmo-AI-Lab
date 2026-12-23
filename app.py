@@ -1169,6 +1169,7 @@ if "auth_user" not in st.session_state:
     st.session_state.auth_user = None
 
 
+
 # DETECT PASSWORD RECOVERY AND INVITATION
 
 recovery_hash = streamlit_js_eval(
@@ -1200,12 +1201,15 @@ if isinstance(recovery_hash, str):
                     auth_type == "invite"
                 )
 
-            except Exception:
+            except Exception as e:
                 st.session_state.password_recovery_mode = False
                 st.session_state.invitation_mode = False
-                st.error("Invitation or recovery link is invalid or expired.")
+                st.error("Authentication link failed.")
+                st.caption(str(e))
+
         else:
             st.error("Authentication tokens are missing.")
+
 
 
         except Exception:
